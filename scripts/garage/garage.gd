@@ -56,6 +56,7 @@ func _build_world() -> void:
 	orbit.yaw = deg_to_rad(BuildState.garage_yaw)
 	orbit.pitch = deg_to_rad(BuildState.garage_pitch)
 	orbit.jump()
+	_apply_slot_xray()
 	for other in world.find_children("*", "Camera3D", true, false):
 		if other != cam:
 			(other as Camera3D).current = false
@@ -86,6 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		select_slot("body")
 	elif event.is_action_pressed("toggle_xray"):
 		assembly.toggle_xray()
+		BuildState.garage_xray = assembly.xray
 		if ui and ui.has_method("refresh"):
 			ui.refresh()
 
@@ -97,6 +99,7 @@ func select_slot(slot: String) -> void:
 	var def: Dictionary = PartDatabase.get_slot(slot)
 	if def.has("camera"):
 		orbit.go_to_slot(def["camera"])
+	_apply_slot_xray()
 	if ui and ui.has_method("refresh"):
 		ui.refresh()
 
@@ -133,6 +136,7 @@ func set_compare() -> void:
 func _refresh_car(animate_slot: String = "") -> void:
 	var spec := BuildState.current_spec()
 	assembly.setup(spec, animate_slot)
+	_apply_slot_xray()
 	BuildState.garage_yaw = rad_to_deg(orbit.yaw)
 	BuildState.garage_pitch = rad_to_deg(orbit.pitch)
 	BuildState.garage_distance = orbit.distance
@@ -155,6 +159,15 @@ func _show_data_error() -> void:
 	var l := UiTheme.label(Locale.t("data_error") + "\n" + "\n".join(PartDatabase.errors), 16, Color(1, 0.4, 0.35))
 	l.position = Vector2(40, 80)
 	$UI.add_child(l)
+
+
+func _apply_slot_xray() -> void:
+	if assembly == null:
+		return
+	if selected_slot == "engine" or selected_slot == "suspension":
+		assembly.apply_xray(true)
+	else:
+		assembly.apply_xray(BuildState.garage_xray)
 
 
 func go_maps() -> void:

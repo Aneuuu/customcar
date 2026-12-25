@@ -39,38 +39,64 @@ func _ready() -> void:
 func show_results(session: TestSession) -> void:
 	for c in grid.get_children():
 		c.queue_free()
-	var keys := ["time_0_100", "time_0_60", "time_quarter", "trap_speed", "vmax", "brake_100_0", "lat_g", "best_lap"]
-	var names := {
-		"time_0_100": Locale.t("time_0_100"),
-		"time_0_60": Locale.t("time_0_60"),
-		"time_quarter": Locale.t("time_quarter"),
-		"trap_speed": Locale.t("trap_speed"),
-		"vmax": Locale.t("vmax"),
-		"brake_100_0": Locale.t("brake_100_0"),
-		"lat_g": Locale.t("lat_g"),
-		"best_lap": Locale.t("best"),
-	}
+	var keys := _keys_for(session.map_id)
+	var a_mark := "  ←" if session.using_a else ""
+	var b_mark := "  ←" if not session.using_a else ""
 	grid.add_child(UiTheme.label(""))
-	grid.add_child(UiTheme.label(Locale.t("current_build")))
-	grid.add_child(UiTheme.label(Locale.t("compare_build")))
-	grid.add_child(UiTheme.label(Locale.t("delta")))
+	grid.add_child(UiTheme.label(Locale.t("config_a_current") + a_mark))
+	grid.add_child(UiTheme.label(Locale.t("config_b_compare") + b_mark))
+	grid.add_child(UiTheme.label(Locale.t("delta_ab")))
 	var a: Dictionary = session.metrics_a
 	var b: Dictionary = session.metrics_b
-	if not session.using_a:
-		# current is B
-		pass
-	var cur: Dictionary = session.metrics_a if session.using_a else session.metrics_b
-	var oth: Dictionary = session.metrics_b if session.using_a else session.metrics_a
-	# Show A as current column if using_a else B. Compare is the other.
-	# Design: current, compare, delta. Compare config is BuildState.compare.
-	# Session using_a means current vehicle is build A (BuildState.current at enter? We set A=current B=compare)
-	cur = a if session.using_a else b
-	oth = b if session.using_a else a
 	for k in keys:
-		grid.add_child(UiTheme.label(str(names.get(k, k))))
-		grid.add_child(UiTheme.label(_fmt(k, cur.get(k, -1))))
-		grid.add_child(UiTheme.label(_fmt(k, oth.get(k, -1))))
-		grid.add_child(UiTheme.label(_delta(k, cur.get(k, -1), oth.get(k, -1))))
+		grid.add_child(UiTheme.label(_name_of(k)))
+		grid.add_child(UiTheme.label(_fmt(k, a.get(k, -1))))
+		grid.add_child(UiTheme.label(_fmt(k, b.get(k, -1))))
+		grid.add_child(UiTheme.label(_delta(k, a.get(k, -1), b.get(k, -1))))
+
+
+func _keys_for(map_id: String) -> PackedStringArray:
+	match map_id:
+		"map_straight":
+			return PackedStringArray(["time_0_100", "time_quarter", "trap_speed", "vmax", "brake_100_0"])
+		"map_corner":
+			return PackedStringArray(["best_lap", "lat_g"])
+		"map_mixed":
+			return PackedStringArray(["time_0_100_asphalt", "time_0_100_gravel", "brake_100_0_asphalt", "brake_100_0_gravel"])
+		_:
+			var _never: String = map_id
+			return PackedStringArray(["time_0_100", "vmax"])
+
+
+func _name_of(key: String) -> String:
+	match key:
+		"time_0_100":
+			return Locale.t("time_0_100")
+		"time_0_60":
+			return Locale.t("time_0_60")
+		"time_quarter":
+			return Locale.t("time_quarter")
+		"trap_speed":
+			return Locale.t("trap_speed")
+		"vmax":
+			return Locale.t("vmax")
+		"brake_100_0":
+			return Locale.t("brake_100_0")
+		"lat_g":
+			return Locale.t("lat_g")
+		"best_lap":
+			return Locale.t("best")
+		"time_0_100_asphalt":
+			return Locale.t("time_0_100_asphalt")
+		"time_0_100_gravel":
+			return Locale.t("time_0_100_gravel")
+		"brake_100_0_asphalt":
+			return Locale.t("brake_100_0_asphalt")
+		"brake_100_0_gravel":
+			return Locale.t("brake_100_0_gravel")
+		_:
+			var _never: String = key
+			return key
 
 
 func _fmt(key: String, val: Variant) -> String:
@@ -80,7 +106,7 @@ func _fmt(key: String, val: Variant) -> String:
 	match key:
 		"trap_speed", "vmax":
 			return "%.0f km/h" % x
-		"brake_100_0":
+		"brake_100_0", "brake_100_0_asphalt", "brake_100_0_gravel":
 			return "%.1f m" % x
 		"lat_g":
 			return "%.2f g" % x

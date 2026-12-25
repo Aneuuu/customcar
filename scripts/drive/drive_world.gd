@@ -33,6 +33,7 @@ func start(p_map: String) -> void:
 func _load_map() -> void:
 	var packed := load("res://scenes/maps/%s.tscn" % map_id)
 	map_node = packed.instantiate()
+	map_node.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(map_node)
 
 
@@ -49,6 +50,7 @@ func _spawn_vehicle(p_spec: VehicleSpec) -> void:
 	assembly = CarAssembly.new()
 	vehicle.add_child(assembly)
 	assembly.setup(spec)
+	vehicle.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(vehicle)
 	var xf := Transform3D.IDENTITY
 	if map_node and map_node.has_method("spawn_transform"):
@@ -60,26 +62,39 @@ func _spawn_vehicle(p_spec: VehicleSpec) -> void:
 	cam = DrivingCamera.new()
 	cam.vehicle = vehicle
 	cam.assembly = assembly
+	cam.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(cam)
 	cam.apply_saved_mode()
 	cam.snap()
+	if assembly:
+		assembly.apply_xray(false)
 
 
 func _make_hud() -> void:
 	hud = load("res://scripts/ui/hud.gd").new()
+	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
 	hud.bind(session, vehicle, spec, str(map_node.display_name) if map_node else map_id)
 	result_ui = load("res://scripts/ui/result_panel.gd").new()
 	result_ui.visible = false
+	result_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(result_ui)
 	result_ui.cont.connect(_unpause)
-	result_ui.to_garage.connect(func(): request_garage.emit())
-	result_ui.to_maps.connect(func(): request_maps.emit())
+	result_ui.to_garage.connect(_leave_garage)
+	result_ui.to_maps.connect(_leave_maps)
 
 
 func _process(dt: float) -> void:
-	if vehicle and assembly:
+	if vehicle and assembly and not paused:
 		assembly.sync_from_vehicle(vehicle, dt)
+	if Input.is_action_just_pressed("pause"):
+		if paused:
+			_unpause()
+		else:
+			_pause()
+		return
+	if paused:
+		return
 	if Input.is_action_just_pressed("toggle_telemetry") and hud:
 		hud.telemetry_on = not hud.telemetry_on
 	if Input.is_action_just_pressed("toggle_camera") and cam:
@@ -87,11 +102,6 @@ func _process(dt: float) -> void:
 	if Input.is_action_just_pressed("toggle_assists") and vehicle:
 		vehicle.assists = not vehicle.assists
 		BuildState.assists = vehicle.assists
-	if Input.is_action_just_pressed("pause"):
-		if paused:
-			_unpause()
-		else:
-			_pause()
 	if Input.is_action_just_pressed("reset_car"):
 		_reset_car()
 	if Input.is_action_just_pressed("swap_build"):
@@ -110,13 +120,13 @@ func _process(dt: float) -> void:
 		elif Input.is_action_just_pressed("zone_3"):
 			mixed_zone = 3
 			_reset_car()
-	if session and session.flip_timer > 3.0:
-		pass # hint via HUD invalid
 
 
 func _reset_car() -> void:
-	if vehicle == null or map_node == null:
+	if paused or vehicle == null or map_node == null:
 		return
+	if session:
+		session.commit_peaks()
 	var xf: Transform3D = map_node.spawn_transform()
 	if map_id == "map_mixed":
 		xf = map_node.zone_spawn(mixed_zone)
@@ -128,9 +138,12 @@ func _reset_car() -> void:
 
 
 func _swap() -> void:
+	if paused:
+		return
+	if session:
+		session.commit_peaks()
 	using_a = not using_a
 	var b: Dictionary = BuildState.compare if using_a == false else BuildState.current
-	# session.using_a tracks which metrics bucket
 	var sp := VehicleSpec.from_build(PartDatabase, b)
 	_spawn_vehicle(sp)
 	session.vehicle = vehicle
@@ -142,15 +155,29 @@ func _swap() -> void:
 
 func _pause() -> void:
 	paused = true
+	if session:
+		session.commit_peaks()
 	get_tree().paused = true
 	result_ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	result_ui.visible = true
 	result_ui.show_results(session)
-	if session:
-		BuildState.record_result(map_id, BuildState.current if using_a else BuildState.compare, session.current_metrics)
 
 
 func _unpause() -> void:
 	paused = false
 	get_tree().paused = false
 	result_ui.visible = false
+
+
+func _leave_garage() -> void:
+	if session:
+		session.commit_peaks()
+	get_tree().paused = false
+	request_garage.emit()
+
+
+func _leave_maps() -> void:
+	if session:
+		session.commit_peaks()
+	get_tree().paused = false
+	request_maps.emit()

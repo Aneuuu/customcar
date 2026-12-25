@@ -163,12 +163,16 @@ func _fill_cards() -> void:
 		var pid := str(part.get("id", ""))
 		var card := PanelContainer.new()
 		card.theme = UiTheme.theme()
-		card.custom_minimum_size = Vector2(280, 140)
+		card.custom_minimum_size = Vector2(280, 168)
 		var v := VBoxContainer.new()
 		card.add_child(v)
 		v.add_child(UiTheme.label(str(part.get("display_name", pid)), 18))
 		v.add_child(UiTheme.label("%s %s" % [Locale.t("stage"), Locale.stage_name(int(part.get("tier", 0)))], 14, Color(0.8, 0.75, 0.5)))
-		var installed := str(BuildState.current.get(slot, "")) == pid
+		var installed_id := str(BuildState.current.get(slot, ""))
+		var installed := installed_id == pid
+		var installed_part: Dictionary = PartDatabase.get_part(installed_id)
+		for line in _card_lines(slot, part, installed_part):
+			v.add_child(UiTheme.label(line, 13, Color(0.82, 0.84, 0.86)))
 		var preview_b := UiTheme.button(Locale.t("preview"), 16)
 		preview_b.pressed.connect(func(): garage.preview_part(pid))
 		var inst := UiTheme.with_icon(UiTheme.button(Locale.t("install"), 16), "res://assets/ui/icon_install.svg", 22)
@@ -183,6 +187,40 @@ func _fill_cards() -> void:
 		if installed:
 			card.modulate = Color(0.85, 1.1, 0.9)
 		cards.add_child(card)
+
+
+func _card_lines(slot: String, part: Dictionary, installed: Dictionary) -> PackedStringArray:
+	var spec: Dictionary = part.get("spec", {})
+	var ispec: Dictionary = installed.get("spec", {})
+	var keys: PackedStringArray = PackedStringArray()
+	match slot:
+		"engine":
+			keys = PackedStringArray(["peak_power_kw", "peak_torque_nm", "mass_kg"])
+		"tires":
+			keys = PackedStringArray(["mu_asphalt", "mass_kg", "rolling_resistance"])
+		"suspension":
+			keys = PackedStringArray(["drop_m", "k_wheel_kn_m", "zeta_bump"])
+		"body":
+			keys = PackedStringArray(["mass_delta_kg"])
+		"platform":
+			keys = PackedStringArray(["mass_curb_kg", "wheelbase_m", "cd"])
+		_:
+			var _never: String = slot
+			keys = PackedStringArray()
+	var lines := PackedStringArray()
+	for k in keys:
+		var val := JsonUtil.v(spec, k)
+		var q := JsonUtil.q(spec, k)
+		var tag := ""
+		if q in ["unverified", "tuned", "estimated"]:
+			tag = " " + Locale.t("estimate")
+		var dtxt := ""
+		if not installed.is_empty() and ispec.has(k):
+			var d := val - JsonUtil.v(ispec, k)
+			if absf(d) > 1e-4:
+				dtxt = "  %+0.2f" % d
+		lines.append("%s %.2f%s%s" % [k, val, dtxt, tag])
+	return lines
 
 
 func _show_about() -> void:

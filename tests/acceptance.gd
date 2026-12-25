@@ -41,6 +41,8 @@ func _run_all() -> void:
 		await _cam_checks()
 	if only.is_empty() or only.has("LOOK"):
 		await _look_checks()
+	if only.is_empty() or only.has("FLOW"):
+		await _flow_checks()
 
 
 func _ok(id: String, ok: bool, detail: String) -> void:
@@ -1425,6 +1427,151 @@ func _rgb_dist(a: Vector3i, b: Vector3i) -> int:
 	var dy := a.y - b.y
 	var dz := a.z - b.z
 	return int(sqrt(float(dx * dx + dy * dy + dz * dz)))
+
+
+func _flow_checks() -> void:
+	print("FLOW start")
+	_flow_best()
+	_flow_reload()
+	await _flow_ab()
+	await _flow_pause()
+	await _flow_abs()
+
+
+func _flow_best() -> void:
+	BuildState.reset_default()
+	var b: Dictionary = PartDatabase.stock_build("pf_rwd_coupe")
+	var key := "%s|%s|%s|%s|%s|%s" % ["map_corner", b.get("platform"), b.get("engine"), b.get("tires"), b.get("suspension"), b.get("body")]
+	BuildState.best = {key: {"best_lap": -1.0}}
+	BuildState.record_metric("map_corner", b, "best_lap", 36.0)
+	var got := float(BuildState.get_best("map_corner", b).get("best_lap", -1))
+	BuildState.record_metric("map_corner", b, "best_lap", 40.0)
+	var kept := float(BuildState.get_best("map_corner", b).get("best_lap", -1))
+	_ok("FLOW-best", absf(got - 36.0) < 0.01 and absf(kept - 36.0) < 0.01, "got=%.2f kept=%.2f" % [got, kept])
+
+
+func _flow_reload() -> void:
+	BuildState.reset_default()
+	var a: Dictionary = PartDatabase.stock_build("pf_rwd_coupe")
+	var b: Dictionary = a.duplicate(true)
+	b["tires"] = "ti_allseason"
+	BuildState.current = a
+	BuildState.compare = b
+	BuildState.camera_mode = "driver"
+	BuildState.record_metric("map_straight", a, "time_0_100", 8.25)
+	BuildState.save()
+	BuildState.current = {}
+	BuildState.compare = {}
+	BuildState.best = {}
+	BuildState.camera_mode = "chase"
+	BuildState.load_save()
+	var same_a := str(BuildState.current.get("tires", "")) == str(a.get("tires", ""))
+	var same_b := str(BuildState.compare.get("tires", "")) == "ti_allseason"
+	var best_ok := absf(float(BuildState.get_best("map_straight", a).get("time_0_100", -1)) - 8.25) < 0.01
+	var cam_ok := BuildState.camera_mode == "driver"
+	_ok("FLOW-reload", same_a and same_b and best_ok and cam_ok, "a=%s b=%s cam=%s" % [str(BuildState.current.get("tires")), str(BuildState.compare.get("tires")), BuildState.camera_mode])
+
+
+func _flow_ab() -> void:
+	BuildState.reset_default()
+	var a: Dictionary = PartDatabase.stock_build("pf_rwd_coupe")
+	var b: Dictionary = a.duplicate(true)
+	b["tires"] = "ti_allseason"
+	BuildState.current = a
+	BuildState.compare = b
+	BuildState.best = {}
+	var d: Node = preload("res://scenes/maps/drive_world.tscn").instantiate()
+	world.add_child(d)
+	d.call("start", "map_straight")
+	await get_tree().process_frame
+	var sess: TestSession = d.get("session")
+	BuildState.record_metric("map_straight", a, "time_0_100", 8.50)
+	sess.reload_saved()
+	var a_has := absf(float(sess.metrics_a.get("time_0_100", -1)) - 8.50) < 0.01
+	d.call("_swap")
+	await get_tree().process_frame
+	sess = d.get("session")
+	var b_empty := float(sess.metrics_b.get("time_0_100", -1)) < 0.0
+	BuildState.record_metric("map_straight", b, "time_0_100", 7.20)
+	sess.reload_saved()
+	d.call("_swap")
+	await get_tree().process_frame
+	sess = d.get("session")
+	var a_kept := absf(float(sess.metrics_a.get("time_0_100", -1)) - 8.50) < 0.01
+	var b_kept := absf(float(sess.metrics_b.get("time_0_100", -1)) - 7.20) < 0.01
+	_ok("FLOW-ab", a_has and b_empty and a_kept and b_kept, "a_has=%s b_empty=%s a=%.2f b=%.2f" % [a_has, b_empty, float(sess.metrics_a.get("time_0_100", -1)), float(sess.metrics_b.get("time_0_100", -1))])
+	d.queue_free()
+	await get_tree().process_frame
+
+
+func _flow_pause() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	BuildState.reset_default()
+	var d: Node = preload("res://scenes/maps/drive_world.tscn").instantiate()
+	world.add_child(d)
+	d.call("start", "map_straight")
+	await get_tree().physics_frame
+	await _wait(0.25)
+	var sess: TestSession = d.get("session")
+	var t0: float = sess.sim_time
+	var using0: bool = bool(d.get("using_a"))
+	d.call("_pause")
+	var n := 0
+	while n < 48:
+		await get_tree().process_frame
+		n += 1
+	var t1: float = sess.sim_time
+	d.call("_reset_car")
+	d.call("_swap")
+	var using1: bool = bool(d.get("using_a"))
+	var pause_ok := absf(t1 - t0) < 0.02
+	var input_ok := using1 == using0
+	d.call("_unpause")
+	get_tree().paused = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_ok("FLOW-pause", pause_ok and input_ok, "dt=%.4f using %s->%s" % [t1 - t0, using0, using1])
+	d.queue_free()
+	await get_tree().process_frame
+
+
+func _flow_abs() -> void:
+	var veh := _spawn(PartDatabase.stock_build("pf_rwd_coupe"), &"asphalt")
+	veh.assists = true
+	await _wait(0.8)
+	var t := 0.0
+	while veh.speed_kmh() < 80.0 and t < 20.0:
+		_hold_straight(veh, 1.0, 0.0)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	t = 0.0
+	var lit20 := false
+	while t < 0.6:
+		_hold_straight(veh, 0.0, 0.20)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if veh.abs_active:
+			lit20 = true
+	veh.queue_free()
+	await get_tree().physics_frame
+	var g := _spawn(PartDatabase.stock_build("pf_rwd_coupe"), &"gravel")
+	g.assists = true
+	await _wait(0.8)
+	t = 0.0
+	while g.speed_kmh() < 80.0 and t < 25.0:
+		_hold_straight(g, 1.0, 0.0)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	t = 0.0
+	var lit100 := false
+	while t < 0.8:
+		_hold_straight(g, 0.0, 1.0)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if g.abs_active:
+			lit100 = true
+	g.queue_free()
+	await get_tree().physics_frame
+	_ok("FLOW-abs", (not lit20) and lit100, "asp20=%s grav100=%s" % [lit20, lit100])
 
 
 

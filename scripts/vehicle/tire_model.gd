@@ -43,16 +43,24 @@ static func step_grounded(
 	var a_term := inertia / dt + radius * radius * g_mf / (kp * vd)
 	var omega_star := (inertia * omega / dt + t_drive + radius * g_mf * vx / (kp * vd)) / a_term
 	var lat_term := sqrt(maxf(0.1, 1.0 - minf(sy * sy, 1.0)))
+	var t_drive_act := t_drive
 	if tcs_on and t_drive > 0.0:
 		var k_max := 0.60 * kp * lat_term
 		var w_max := (vx + k_max * vd) / radius
-		omega_star = minf(omega_star, w_max)
+		if omega_star > w_max:
+			t_drive_act = w_max * a_term - inertia * omega / dt - radius * g_mf * vx / (kp * vd)
+			t_drive_act = maxf(t_drive_act, 0.0)
+			omega_star = w_max
 	var t_res := t_brake + crr * rr_mult * fz * radius
 	var omega_new := move_toward(omega_star, 0.0, t_res / a_term)
+	var t_brake_act := t_brake
 	if abs_on and t_brake > 0.0 and speed > 1.5:
 		var k_min := -0.90 * kp * lat_term
 		var w_min := (vx + k_min * vd) / radius
-		omega_new = maxf(omega_new, w_min)
+		if omega_new < w_min:
+			var t_res_act := (omega_star - w_min) * a_term
+			t_brake_act = maxf(t_res_act - crr * rr_mult * fz * radius, 0.0)
+			omega_new = w_min
 	var fx := g_mf * (omega_new * radius - vx) / (vd * kp)
 	var fy := -g_mf * sy
 	var f_cap := mu * fz
@@ -70,6 +78,8 @@ static func step_grounded(
 		"rho": rho,
 		"mu": mu,
 		"locked": absf(omega_new) < 0.4 and absf(vx) > 2.0 and t_brake > 1.0,
+		"t_drive_act": t_drive_act,
+		"t_brake_act": t_brake_act,
 	}
 
 

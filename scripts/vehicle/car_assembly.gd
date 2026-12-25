@@ -76,6 +76,7 @@ func setup(p_spec: VehicleSpec, animate_slot: String = "") -> void:
 		_splitter = _mount("mount_aero_front", spec.splitter_model)
 		_wing = _mount("mount_aero_rear", spec.wing_model)
 	apply_xray(xray)
+	_apply_garage_drop()
 	if animate_slot != "":
 		_start_install(animate_slot)
 
@@ -87,6 +88,18 @@ func apply_xray(on: bool) -> void:
 
 func toggle_xray() -> void:
 	apply_xray(not xray)
+
+
+func _apply_garage_drop() -> void:
+	if spec == null or spec.drop_m <= 1e-4:
+		return
+	if get_parent() is VehicleController:
+		return
+	if _platform:
+		_platform.position.y = -spec.drop_m
+	for hub in _wheels:
+		if hub:
+			hub.position.y += spec.drop_m
 
 
 func sync_from_vehicle(veh: VehicleController, dt: float) -> void:

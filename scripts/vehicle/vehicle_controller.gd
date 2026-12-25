@@ -30,6 +30,8 @@ var hit_pos: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3
 var wheel_visual_y: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var abs_active: bool = false
 var tcs_active: bool = false
+var abs_hold: float = 0.0
+var tcs_hold: float = 0.0
 var wheel_locked: Array[bool] = [false, false, false, false]
 
 var throttle_s: float = 0.0
@@ -189,8 +191,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var dlim := minf(spec.steer_max, atan(spec.wheelbase_m * mu_lim * spec.gravity / v2) + ap_lim)
 	delta_cmd = clampf(delta_cmd, -dlim, dlim)
 
-	abs_active = false
-	tcs_active = false
+	var abs_hit := false
+	var tcs_hit := false
 	var xs: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var xdots: Array[float] = [0.0, 0.0, 0.0, 0.0]
 	var normals: Array[Vector3] = [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
@@ -286,10 +288,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		kappa[i] = float(tr["kappa"])
 		slip_y[i] = float(tr["sy"])
 		wheel_locked[i] = bool(tr["locked"])
-		if assists and br > 0.2 and on_ground[i]:
-			abs_active = true
-		if assists and th > 0.2 and absf(kappa[i]) > 0.04 and share > 0.0:
-			tcs_active = true
+		var t_br_act := float(tr.get("t_brake_act", t_br))
+		var t_dr_act := float(tr.get("t_drive_act", t_drive))
+		if t_br > 1.0 and t_br_act < 0.98 * t_br:
+			abs_hit = true
+		if t_drive > 1.0 and t_dr_act < 0.98 * t_drive:
+			tcs_hit = true
 		var force := nrm * fz[i] + wf * fx[i] + wr * fy[i]
 		_apply_world_force(state, force, contact, com_world)
 
@@ -304,6 +308,17 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var rear_mid := xform * Vector3(0, 0, spec.wheelbase_m * 0.5)
 		_apply_world_force(state, down * spec.cl_front_share, front_mid, com_world)
 		_apply_world_force(state, down * (1.0 - spec.cl_front_share), rear_mid, com_world)
+
+	if abs_hit:
+		abs_hold = 0.2
+	else:
+		abs_hold = maxf(0.0, abs_hold - dt)
+	if tcs_hit:
+		tcs_hold = 0.2
+	else:
+		tcs_hold = maxf(0.0, tcs_hold - dt)
+	abs_active = abs_hold > 0.0
+	tcs_active = tcs_hold > 0.0
 
 	for i in 4:
 		compression_prev[i] = compression[i]

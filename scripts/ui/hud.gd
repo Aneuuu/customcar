@@ -23,6 +23,12 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	var cluster := ColorRect.new()
+	cluster.color = Color(0.04, 0.05, 0.06, 0.62)
+	cluster.position = Vector2(740, 900)
+	cluster.size = Vector2(500, 130)
+	cluster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(cluster)
 	speed_l = UiTheme.label("0", 64)
 	speed_l.position = Vector2(860, 920)
 	root.add_child(speed_l)
@@ -83,20 +89,22 @@ func _process(_dt: float) -> void:
 	summary_l.text = "%s\n%.0f kg  ·  %.0f kW" % [spec.summary_line(), spec.mass_kg, spec.peak_power_kw]
 	if session:
 		var m: Dictionary = session.current_metrics
-		var lines := []
-		if float(m.get("time_0_100", -1)) >= 0:
-			lines.append("0–100  %.2f s" % float(m["time_0_100"]))
-		if float(m.get("time_quarter", -1)) >= 0:
-			lines.append("402 m  %.2f s" % float(m["time_quarter"]))
-		if float(m.get("brake_100_0", -1)) >= 0:
-			lines.append("100–0  %.1f m" % float(m["brake_100_0"]))
-		if float(m.get("lap", -1)) >= 0:
-			lines.append("%s  %.2f s" % [Locale.t("lap"), float(m["lap"])])
-		if float(m.get("best_lap", -1)) >= 0:
-			lines.append("%s  %.2f s" % [Locale.t("best"), float(m["best_lap"])])
+		var saved: Dictionary = BuildState.get_best(session.map_id, session.active_build())
+		var now_lines: PackedStringArray = PackedStringArray()
+		var best_lines: PackedStringArray = PackedStringArray()
+		_hud_metric_line(now_lines, "0–100", m.get("time_0_100", -1), "s", 2)
+		_hud_metric_line(now_lines, "402 m", m.get("time_quarter", -1), "s", 2)
+		_hud_metric_line(now_lines, "100–0", m.get("brake_100_0", -1), "m", 1)
+		_hud_metric_line(now_lines, Locale.t("lap"), m.get("lap", -1), "s", 2)
+		_hud_metric_line(best_lines, "0–100", saved.get("time_0_100", saved.get("time_0_100_asphalt", saved.get("time_0_100_gravel", -1))), "s", 2)
+		_hud_metric_line(best_lines, "402 m", saved.get("time_quarter", -1), "s", 2)
+		_hud_metric_line(best_lines, "100–0", saved.get("brake_100_0", saved.get("brake_100_0_asphalt", saved.get("brake_100_0_gravel", -1))), "m", 1)
+		_hud_metric_line(best_lines, Locale.t("best"), saved.get("best_lap", -1), "s", 2)
 		if not bool(m.get("valid", true)):
-			lines.append(Locale.t("invalid"))
-		result_l.text = "\n".join(lines)
+			now_lines.append(Locale.t("invalid"))
+		var now_txt := Locale.t("this_run") + "\n" + ("\n".join(now_lines) if now_lines.size() > 0 else Locale.t("untested"))
+		var best_txt := Locale.t("best_run") + "\n" + ("\n".join(best_lines) if best_lines.size() > 0 else Locale.t("untested"))
+		result_l.text = now_txt + "\n\n" + best_txt
 	var bits: PackedStringArray = PackedStringArray()
 	if not vehicle.assists:
 		bits.append(Locale.t("assist_off"))
@@ -120,3 +128,12 @@ func _process(_dt: float) -> void:
 		]
 	else:
 		tel_l.visible = false
+
+
+func _hud_metric_line(lines: PackedStringArray, label: String, val: Variant, unit: String, digits: int) -> void:
+	if val == null or typeof(val) not in [TYPE_FLOAT, TYPE_INT] or float(val) < 0.0:
+		return
+	if digits == 1:
+		lines.append("%s  %.1f %s" % [label, float(val), unit])
+	else:
+		lines.append("%s  %.2f %s" % [label, float(val), unit])
