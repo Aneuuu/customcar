@@ -84,7 +84,7 @@ See PR #2 for the latest numbers. Earlier claims of "37 passed" and A16 `81.48 /
 
 ## What remains
 
-1. Re-run the full suite on the final commit and confirm A16 (see PR #2 for its status).
+1. A16 with the corrected autopilot: stock 75.29 s, full 69.08 s (8.2% faster, passes). Suite was run on 796a7ce physics; later commits changed models, camera and materials only, and A18/A19/STEER were re-run after those.
 2. First person is a camera ahead of the windscreen, **not** design `cam_driver` with dash, wheel and A-pillars. The shell is solid boxes; it needs a hollow cabin. M4 is not met.
 3. A8 downforce is checked by formula, not by summing wheel loads at 160 km/h as the design asks.
 4. Manual M1-M10 not done. M10 needs a real GPU.

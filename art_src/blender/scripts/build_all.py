@@ -469,7 +469,7 @@ def make_mats():
         "orange": mat("mat_orange", (0.85, 0.35, 0.08), 0.6, 0.0),
         "barrier": mat("mat_barrier", (0.75, 0.55, 0.12), 0.55, 0.0),
         "board": mat("mat_board", (0.9, 0.9, 0.88), 0.5, 0.0),
-        "body": mat("mat_body", (0.05, 0.16, 0.27), 0.45, 0.05),
+        "body": mat("mat_body", (0.5, 0.5, 0.52), 0.45, 0.05),
     }
 
 
