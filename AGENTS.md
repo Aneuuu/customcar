@@ -92,7 +92,7 @@ Headed screenshots (`DISPLAY=:1`, `res://tests/screenshot.tscn`, OpenGL Compatib
 ## What remains
 
 1. **Manual M1–M10** (`docs/design.md` §12.2): orbit, slot install, three maps, `C` camera, HUD, `B` A/B, save. Not click-tested.
-2. Garage UI columns overlap the 3D car (spec panel / part cards sit on the model). Layout, not data.
+2. Garage UI layout: left slots / center car / right specs / bottom cards. Top-bar buttons still sit over the spec panel; tighten if doing M1.
 3. First-person is a cowl camera, not `cam_driver` inside the cabin (cabin boxes are opaque).
 4. Chase cam sits high; looks down at the roof more than a typical chase.
 5. A20 with a real denylist. M10 FPS on a discrete GPU.

@@ -14,7 +14,7 @@ func bind(g: Node) -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -26,6 +26,8 @@ func _ready() -> void:
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.mouse_filter = MOUSE_FILTER_IGNORE
+	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_theme_constant_override("separation", 8)
 	margin.add_child(root)
 	var top := HBoxContainer.new()
@@ -42,11 +44,13 @@ func _ready() -> void:
 	top.add_child(about)
 	root.add_child(top)
 	var mid := HBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mid.mouse_filter = MOUSE_FILTER_IGNORE
 	root.add_child(mid)
 	var left := UiTheme.panel()
 	left.custom_minimum_size = Vector2(220, 0)
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	slot_btns = VBoxContainer.new()
 	left.add_child(slot_btns)
 	mid.add_child(left)
@@ -56,6 +60,7 @@ func _ready() -> void:
 	mid.add_child(spacer)
 	var right := UiTheme.panel()
 	right.custom_minimum_size = Vector2(280, 0)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var rv := VBoxContainer.new()
 	right.add_child(rv)
 	rv.add_child(UiTheme.label("整车参数", 20, Color(0.8, 0.85, 0.9)))
@@ -75,6 +80,7 @@ func _ready() -> void:
 	mid.add_child(right)
 	var bottom := UiTheme.panel()
 	bottom.custom_minimum_size = Vector2(0, 170)
+	bottom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards = HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 12)
 	bottom.add_child(cards)
