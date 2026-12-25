@@ -137,7 +137,21 @@ func _a8() -> void:
 	var aero := VehicleSpec.from_build(PartDatabase, aero_b)
 	var v := 160.0 / 3.6
 	var fd := aero.downforce_n_at(v)
-	_ok("A8-aero", absf(fd - 992.0) / 992.0 <= 0.05, "F=%.1f" % fd)
+	_ok("A8-formula", absf(fd - 992.0) / 992.0 <= 0.05, "F=%.1f" % fd)
+	var zero := VehicleSpec.from_build(PartDatabase, aero_b)
+	zero.cl_a = 0.0
+	var pack_a: Dictionary = await _a8_load_run(aero)
+	var pack_z: Dictionary = await _a8_load_run(zero)
+	var va: float = float(pack_a["kmh"])
+	var vz: float = float(pack_z["kmh"])
+	var scale_a := (160.0 / maxf(va, 1.0)) * (160.0 / maxf(va, 1.0))
+	var scale_z := (160.0 / maxf(vz, 1.0)) * (160.0 / maxf(vz, 1.0))
+	var d_sum: float = float(pack_a["fz"]) * scale_a - float(pack_z["fz"]) * scale_z
+	var d_front: float = float(pack_a["fz_front"]) * scale_a - float(pack_z["fz_front"]) * scale_z
+	var share := d_front / maxf(absf(d_sum), 1.0)
+	var spd_ok := absf(va - 160.0) <= 3.0 and absf(vz - 160.0) <= 3.0
+	var load_ok := spd_ok and absf(d_sum - 992.0) / 992.0 <= 0.05 and absf(share - 0.42) <= 0.02
+	_ok("A8-load", load_ok, "dF=%.1f share=%.3f va=%.2f vz=%.2f" % [d_sum, share, va, vz])
 
 
 func _a9() -> void:
@@ -304,7 +318,24 @@ func _a18() -> void:
 
 func _a18_platform(pid: String) -> void:
 	var spec := VehicleSpec.from_build(PartDatabase, PartDatabase.stock_build(pid))
-	_ok("A18-mounts-%s" % pid, _mount_err(spec.platform_model, pid), "hub XZ <= 5 mm")
+	var mounts: Dictionary = PartDatabase.get_part(pid).get("spec", {}).get("visual_mounts", {})
+	var inst: Node = (load(spec.platform_model) as PackedScene).instantiate()
+	world.add_child(inst)
+	inst.global_transform = Transform3D.IDENTITY
+	var scan: Dictionary = _a18_mount_scan(inst, mounts)
+	var miss: PackedStringArray = scan["missing"]
+	var max_err: float = float(scan["max_err"])
+	var worst: String = str(scan["worst"])
+	_ok("A18-mounts-%s" % pid, miss.is_empty() and max_err <= 0.005, "max=%.2fmm @%s miss=%s" % [max_err * 1000.0, worst, ",".join(miss)])
+	var st := inst.find_child("mount_steering", true, false) as Node3D
+	var pitch := 0.0
+	if st:
+		pitch = rad_to_deg(st.global_transform.basis.get_euler().x)
+	_ok("A18-steer-tilt-%s" % pid, st != null and absf(pitch + 22.0) <= 0.5, "pitch=%.2f" % pitch)
+	if pid == "pf_rwd_coupe":
+		var ctrl: Dictionary = _a18_mount_scan(inst, mounts, "cam_driver", Vector3(0.0, 0.010, 0.0))
+		_ok("A18-mounts-control", float(ctrl["max_err"]) > 0.005, "offset10mm max=%.2fmm @%s" % [float(ctrl["max_err"]) * 1000.0, str(ctrl["worst"])])
+	inst.queue_free()
 	var shell: Node3D = (load(spec.shell_model) as PackedScene).instantiate()
 	world.add_child(shell)
 	var box := AABB()
@@ -383,26 +414,34 @@ func _a20() -> void:
 	_ok("A20", code == 0, str(out[0]).strip_edges().right(200) if out.size() > 0 else "scan did not run")
 
 
-func _mount_err(path: String, pid: String) -> bool:
-	if not ResourceLoader.exists(path):
-		return false
-	var inst: Node = (load(path) as PackedScene).instantiate()
-	world.add_child(inst)
-	var spec := VehicleSpec.from_build(PartDatabase, PartDatabase.stock_build(pid))
-	var names := ["mount_hub_fl", "mount_hub_fr", "mount_hub_rl", "mount_hub_rr"]
-	var ok := true
-	for i in 4:
-		var n := inst.find_child(names[i], true, false)
-		if n == null:
-			ok = false
-			break
-		var p: Vector3 = (n as Node3D).global_position
-		# imported platform at origin; compare XZ to hub_local (Godot)
-		var want: Vector3 = spec.hub_local[i]
-		if Vector2(p.x - want.x, p.z - want.z).length() > 0.005:
-			ok = false
-	inst.queue_free()
-	return ok
+const A18_MOUNT_NAMES: PackedStringArray = [
+	"mount_hub_fl", "mount_hub_fr", "mount_hub_rl", "mount_hub_rr",
+	"mount_strut_fl", "mount_strut_fr", "mount_strut_rl", "mount_strut_rr",
+	"mount_engine", "mount_shell", "mount_aero_front", "mount_aero_rear",
+	"mount_steering", "cam_driver",
+]
+
+
+func _a18_mount_scan(inst: Node, mounts: Dictionary, offset_name: String = "", offset: Vector3 = Vector3.ZERO) -> Dictionary:
+	var missing := PackedStringArray()
+	var max_err := 0.0
+	var worst := ""
+	var root_inv: Transform3D = (inst as Node3D).global_transform.affine_inverse()
+	for name in A18_MOUNT_NAMES:
+		var n := inst.find_child(name, true, false)
+		if n == null or not (n is Node3D):
+			missing.append(name)
+			continue
+		var got: Vector3 = root_inv * (n as Node3D).global_position
+		var md: Dictionary = mounts.get(name, {})
+		var want := Vector3(float(md.get("x", 0.0)), float(md.get("y", 0.0)), float(md.get("z", 0.0)))
+		if name == offset_name:
+			want += offset
+		var e := got.distance_to(want)
+		if e >= max_err:
+			max_err = e
+			worst = name
+	return {"max_err": max_err, "worst": worst, "missing": missing}
 
 
 func _count_type(n: Node, type_name: String) -> int:
@@ -439,7 +478,10 @@ func _set_forced_surface(surf: StringName) -> void:
 
 
 func _spawn(build: Dictionary, surf: StringName = &"asphalt") -> VehicleController:
-	var spec := VehicleSpec.from_build(PartDatabase, build)
+	return _spawn_spec(VehicleSpec.from_build(PartDatabase, build), surf)
+
+
+func _spawn_spec(spec: VehicleSpec, surf: StringName = &"asphalt") -> VehicleController:
 	var veh := VehicleController.new()
 	veh.configure(spec)
 	veh.forced_surface = surf
@@ -448,6 +490,50 @@ func _spawn(build: Dictionary, surf: StringName = &"asphalt") -> VehicleControll
 	var xf := Transform3D(Basis.IDENTITY, Vector3(0, spec.wheel_radius + 0.03, 0))
 	veh.reset_at(xf)
 	return veh
+
+
+func _a8_load_run(spec: VehicleSpec) -> Dictionary:
+	var veh := _spawn_spec(spec, &"asphalt")
+	await _wait(1.0)
+	var v := 160.0 / 3.6
+	veh.linear_velocity = Vector3(0.0, 0.0, -v)
+	veh.angular_velocity = Vector3.ZERO
+	var w := v / maxf(spec.wheel_radius, 0.2)
+	for i in 4:
+		veh.omega[i] = w
+	var t := 0.0
+	while t < 3.0:
+		_a8_hold_speed(veh, v)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	var acc_fz := 0.0
+	var acc_front := 0.0
+	var acc_kmh := 0.0
+	var n := 0.0
+	t = 0.0
+	while t < 1.0:
+		_a8_hold_speed(veh, v)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		acc_fz += veh.fz_sum()
+		acc_front += veh.fz[0] + veh.fz[1]
+		acc_kmh += veh.speed_kmh()
+		n += 1.0
+	var den := maxf(n, 1.0)
+	var out := {"fz": acc_fz / den, "fz_front": acc_front / den, "kmh": acc_kmh / den}
+	veh.queue_free()
+	await get_tree().physics_frame
+	return out
+
+
+func _a8_hold_speed(veh: VehicleController, want_ms: float) -> void:
+	var err := want_ms - veh.speed_ms
+	var th := clampf(0.35 + err * 1.2, 0.0, 1.0)
+	var br := 0.0
+	if err < -0.4:
+		th = 0.0
+		br = clampf(-err * 0.2, 0.0, 0.4)
+	_hold_straight(veh, th, br)
 
 
 func _spawn_stock(pid: String) -> VehicleController:

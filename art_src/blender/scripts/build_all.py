@@ -260,13 +260,15 @@ def groove_tire(mesh, width, pattern):
 def platform_from(pid, spec, mats):
     L = v(spec, "length_m")
     W = v(spec, "width_m")
-    wb = v(spec, "wheelbase_m")
-    tf = v(spec, "track_front_m")
-    tr = v(spec, "track_rear_m")
-    el = spec.get("engine_local", {})
     lay = LAYOUT[pid]
-    cam_b = g_to_b(lay["cam"])
-    steer_b = g_to_b(lay["steer"])
+    vm = spec["visual_mounts"]
+
+    def mb(name):
+        m = vm[name]
+        return g_to_b((float(m["x"]), float(m["y"]), float(m["z"])))
+
+    cam_b = mb("cam_driver")
+    steer_b = mb("mount_steering")
     root = bpy.data.objects.new(pid, None)
     bpy.context.collection.objects.link(root)
     floor = new_obj("vis_floor", box_mesh("floor", W * 0.62, L * 0.55, 0.04), (0, -0.15, -0.06), parent=root)
@@ -314,20 +316,23 @@ def platform_from(pid, spec, mats):
     _ = rear
     tunnel = plate("vis_tunnel", 0.16, 0.70, 0.10, (0.0, eye.y - 0.15, 0.02), root, mats["chassis"])
     _ = tunnel
-    empty("mount_hub_fl", (-tf / 2, wb / 2, 0), root)
-    empty("mount_hub_fr", (tf / 2, wb / 2, 0), root)
-    empty("mount_hub_rl", (-tr / 2, -wb / 2, 0), root)
-    empty("mount_hub_rr", (tr / 2, -wb / 2, 0), root)
-    empty("mount_strut_fl", (-tf / 2, wb / 2, 0.30), root)
-    empty("mount_strut_fr", (tf / 2, wb / 2, 0.30), root)
-    empty("mount_strut_rl", (-tr / 2, -wb / 2, 0.30), root)
-    empty("mount_strut_rr", (tr / 2, -wb / 2, 0.30), root)
-    empty("mount_engine", (el.get("x", 0), -el.get("z", -1.1), el.get("y", 0.16)), root)
-    empty("mount_shell", (0, 0, 0), root)
-    empty("mount_aero_front", (0, L / 2 - 0.08, -0.12), root)
-    empty("mount_aero_rear", (0, -L / 2 + 0.12, lay["tail_z"]), root)
+    for name in (
+        "mount_hub_fl",
+        "mount_hub_fr",
+        "mount_hub_rl",
+        "mount_hub_rr",
+        "mount_strut_fl",
+        "mount_strut_fr",
+        "mount_strut_rl",
+        "mount_strut_rr",
+        "mount_engine",
+        "mount_shell",
+        "mount_aero_front",
+        "mount_aero_rear",
+        "cam_driver",
+    ):
+        empty(name, mb(name), root)
     empty("mount_steering", steer_b, root, rot=(-math.radians(22.0), 0.0, 0.0))
-    empty("cam_driver", cam_b, root)
     return root
 
 

@@ -51,6 +51,35 @@ def part(
     }
 
 
+def xyz(x: float, y: float, z: float) -> dict:
+    return {"x": round(float(x), 6), "y": round(float(y), 6), "z": round(float(z), 6)}
+
+
+def make_visual_mounts(spec: dict, cam: tuple, steer: tuple, tail_z: float) -> dict:
+    # Godot metres: +X right, +Y up, +Z rear. Written by this generator; Blender and A18 read it.
+    length = spec["length_m"]["v"]
+    wb = spec["wheelbase_m"]["v"]
+    tf = spec["track_front_m"]["v"]
+    tr = spec["track_rear_m"]["v"]
+    el = spec["engine_local"]
+    return {
+        "mount_hub_fl": xyz(-tf / 2.0, 0.0, -wb / 2.0),
+        "mount_hub_fr": xyz(tf / 2.0, 0.0, -wb / 2.0),
+        "mount_hub_rl": xyz(-tr / 2.0, 0.0, wb / 2.0),
+        "mount_hub_rr": xyz(tr / 2.0, 0.0, wb / 2.0),
+        "mount_strut_fl": xyz(-tf / 2.0, 0.30, -wb / 2.0),
+        "mount_strut_fr": xyz(tf / 2.0, 0.30, -wb / 2.0),
+        "mount_strut_rl": xyz(-tr / 2.0, 0.30, wb / 2.0),
+        "mount_strut_rr": xyz(tr / 2.0, 0.30, wb / 2.0),
+        "mount_engine": xyz(el["x"], el["y"], el["z"]),
+        "mount_shell": xyz(0.0, 0.0, 0.0),
+        "mount_aero_front": xyz(0.0, -0.12, -(length / 2.0 - 0.08)),
+        "mount_aero_rear": xyz(0.0, tail_z, length / 2.0 - 0.12),
+        "mount_steering": xyz(steer[0], steer[1], steer[2]),
+        "cam_driver": xyz(cam[0], cam[1], cam[2]),
+    }
+
+
 def main() -> None:
     dump(
         DATA / "constants.json",
@@ -373,7 +402,14 @@ def main() -> None:
             },
         ),
     ]
+    cabin = {
+        "pf_fwd_hatch": {"cam": (-0.36, 0.86, 0.05), "steer": (-0.36, 0.53, -0.45), "tail_z": 0.62},
+        "pf_rwd_coupe": {"cam": (-0.36, 0.77, 0.10), "steer": (-0.36, 0.44, -0.40), "tail_z": 0.56},
+        "pf_awd_hatch": {"cam": (-0.36, 0.89, 0.05), "steer": (-0.36, 0.56, -0.45), "tail_z": 0.64},
+    }
     for p in platforms:
+        cab = cabin[p["id"]]
+        p["spec"]["visual_mounts"] = make_visual_mounts(p["spec"], cab["cam"], cab["steer"], cab["tail_z"])
         dump(DATA / "parts" / "platform" / f"{p['id']}.json", p)
 
     engines = [

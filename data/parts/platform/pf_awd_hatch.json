@@ -118,6 +118,78 @@
       "tires": "ti_summer",
       "suspension": "su_stock",
       "body": "bo_stock"
+    },
+    "visual_mounts": {
+      "mount_hub_fl": {
+        "x": -0.795,
+        "y": 0.0,
+        "z": -1.3195
+      },
+      "mount_hub_fr": {
+        "x": 0.795,
+        "y": 0.0,
+        "z": -1.3195
+      },
+      "mount_hub_rl": {
+        "x": -0.795,
+        "y": 0.0,
+        "z": 1.3195
+      },
+      "mount_hub_rr": {
+        "x": 0.795,
+        "y": 0.0,
+        "z": 1.3195
+      },
+      "mount_strut_fl": {
+        "x": -0.795,
+        "y": 0.3,
+        "z": -1.3195
+      },
+      "mount_strut_fr": {
+        "x": 0.795,
+        "y": 0.3,
+        "z": -1.3195
+      },
+      "mount_strut_rl": {
+        "x": -0.795,
+        "y": 0.3,
+        "z": 1.3195
+      },
+      "mount_strut_rr": {
+        "x": 0.795,
+        "y": 0.3,
+        "z": 1.3195
+      },
+      "mount_engine": {
+        "x": 0.0,
+        "y": 0.18,
+        "z": -1.22
+      },
+      "mount_shell": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "mount_aero_front": {
+        "x": 0.0,
+        "y": -0.12,
+        "z": -2.1245
+      },
+      "mount_aero_rear": {
+        "x": 0.0,
+        "y": 0.64,
+        "z": 2.0845
+      },
+      "mount_steering": {
+        "x": -0.36,
+        "y": 0.56,
+        "z": -0.45
+      },
+      "cam_driver": {
+        "x": -0.36,
+        "y": 0.89,
+        "z": 0.05
+      }
     }
   },
   "effects": []

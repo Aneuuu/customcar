@@ -249,7 +249,7 @@ func _validate_part(path: String, doc: Dictionary) -> void:
 			_check_one_quality(path, "effects.%s" % target, e)
 	match str(doc.get("slot", "")):
 		"platform":
-			_need_keys(path, spec, ["mass_curb_kg", "front_axle_share", "wheelbase_m", "track_front_m", "track_rear_m", "length_m", "width_m", "height_m", "cd", "frontal_area_m2", "steer_max_deg", "drive_front", "drive_rear", "com_height_m", "stock"])
+			_need_keys(path, spec, ["mass_curb_kg", "front_axle_share", "wheelbase_m", "track_front_m", "track_rear_m", "length_m", "width_m", "height_m", "cd", "frontal_area_m2", "steer_max_deg", "drive_front", "drive_rear", "com_height_m", "stock", "visual_mounts"])
 			_range(path, spec, "mass_curb_kg", 800, 2500)
 			_range(path, spec, "front_axle_share", 0.4, 0.7)
 			_range(path, spec, "wheelbase_m", 2.0, 3.2)
