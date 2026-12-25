@@ -81,22 +81,20 @@ Last **full** acceptance (`godot --headless --fixed-fps 120 --path . res://tests
 - **A17** 40 km/h stock=2.26 track=1.52; 74 km/h stock=2.26 track=4.02
 - **FAIL A16** in that full run (laps −1/−1). Later `probe_a16` **does complete laps**.
 
-Best A16 probe that **both finished and stayed on the ribbon** (`v_cap=30`, `a_brake=6.4*mu`, no extra mu exponent):
+A16 probe after the curvature-feedforward / softer CTE / earlier-brake rewrite (`v_cap=34`, `a_brake=5.0*mu`, **no** extra mu exponent):
 
 ```text
-PROBE_A16 stock=75.87 full=72.93 ok=false
+PROBE_A16 stock=81.48 full=70.85 ok=true
 ```
 
-Need `full <= stock * 0.95` → 72.08. Actual ratio ≈ **3.9%**, short **~0.85 s**. Prototype reference in `docs/design.md` is 59.8 vs 54.6 s.
-
-A later attempt added `pow(mu/1.10, 0.40)` in `_speed_cap` to enlarge the tire gap. That probe was still running at the deadline; **re-run `res://tests/probe_a16.tscn` first**, then a full acceptance. Treat extra mu exponents as a last resort (design forbids hidden coefficients to force a pass).
+Ratio ≈ 13% (need ≥5%). Prototype reference in `docs/design.md` is 59.8 vs 54.6 s; this AI is still slower in absolute time (stock ~81 s vs ~60 s) because it brakes early and the full car carries more speed through R35. **Re-run the full suite** (`res://tests/acceptance.tscn`) — the last full run was before this autopilot change. Do not re-introduce `pow(mu/1.10, …)` (it made the full car slower via CTE cuts).
 
 **Not verified:** in-game screenshots (garage + drive), manual M1–M10, A20 with a real denylist, play in a headed window.
 
 ## What is failing / remaining
 
-1. **A16 ratio** — autopilot can finish a flying lap; full-build (1.6T + semislick + track sus + aero) is only ~4% faster than stock RWD. Raising straight `v_cap` or dropping heading/CTE penalties makes the turbo RWD **leave the 12 m asphalt** (especially the R35 at the end of the 365 m straight). CTE speed cuts then make the full car **slower**. Stay on the road first; then open a ≥5% gap using tire `mu_asphalt` (summer 1.1 vs semislick 1.28) and power, not fake multipliers if you can avoid them.
-2. **Re-run full A1–A20** after any autopilot/`_lap_time` change. A16 used to take ~300 s of sim ×2; flying-from-s=25 + 130 s timeout is faster.
+1. **Full A1–A20** after the A16 autopilot rewrite (probe passed; suite not re-run yet).
+2. Keep A16 on the 12 m asphalt. The old CTE cliff (`v_max=10` at |cte|>4) made the turbo crawl the R35; the current caps are 0.90× / 14 / 8 m/s. If a later driver is faster in absolute time, re-check the 5% ratio — do not add per-car hidden coefficients.
 3. **Screenshots** — `tests/screenshot.tscn`. `DISPLAY=:1` and `xvfb-run` exist on this VM. Copy PNGs out of `user://shots/` (Godot user dir) if the PR should show them; do not commit huge binaries without need.
 4. **Manual M1–M10** in `docs/design.md` §12.2 — garage orbit, slot install, three maps, camera, HUD Chinese, A/B, save.
 5. **PR** — open/update via `ManagePullRequest` on `cursor/car-mod-game-mvp-b0e8`, base `cursor/car-mod-game-design-989b`, `stack_on: 1`. Do not use `gh` to create the PR.

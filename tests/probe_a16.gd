@@ -49,9 +49,9 @@ func _lap(build: Dictionary, corner: Node, world: Node) -> float:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		if t >= next_log:
-			print("A16 t=%.0f v=%.1f pos=%s s=%.0f cte_hint=%.1f lap=%s best=%.1f y=%.2f" % [
-				t, veh.speed_kmh(), veh.global_position, ap.s,
-				corner.progress_of(veh.global_position, ap.s), sess.lap_state, sess.best_lap, veh.global_position.y
+			print("A16 t=%.0f v=%.1f pos=%s s=%.0f cte=%.2f hd=%.2f vmax=%.1f lap=%s best=%.1f y=%.2f" % [
+				t, veh.speed_kmh(), veh.global_position, ap.s, ap.last_cte, ap.last_heading, ap.last_v_max,
+				sess.lap_state, sess.best_lap, veh.global_position.y
 			])
 			next_log += 10.0
 		if sess.best_lap > 0.0:

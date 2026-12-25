@@ -5,6 +5,9 @@ var enabled: bool = false
 var center: TrackGeometry
 var s: float = 0.0
 var inited: bool = false
+var last_cte: float = 0.0
+var last_heading: float = 0.0
+var last_v_max: float = 0.0
 
 
 func reset_at(pos: Vector3) -> void:
@@ -12,6 +15,8 @@ func reset_at(pos: Vector3) -> void:
 		return
 	s = center.closest_s(pos)
 	inited = true
+	last_cte = 0.0
+	last_heading = 0.0
 
 
 func drive(veh: VehicleController, spec: VehicleSpec) -> void:
@@ -45,10 +50,12 @@ func drive(veh: VehicleController, spec: VehicleSpec) -> void:
 		hf = hf.normalized()
 		hr = hr.normalized()
 		cte = hr.dot(flat - hpos)
+	last_cte = cte
 	var spd := maxf(veh.linear_velocity.length(), 0.35)
-	var la := clampf(7.0 + 0.28 * spd, 8.0, 18.0)
+	var la := clampf(0.48 * spd, 10.0, 24.0)
+	var kappa := _curvature(s + 5.0)
 	var aim: Vector3
-	if absf(cte) > 5.0:
+	if absf(cte) > 4.5:
 		aim = hpos - flat
 	else:
 		var target: Dictionary = TrackGeometry.sample_at(center, s + la)
@@ -65,32 +72,53 @@ func drive(veh: VehicleController, spec: VehicleSpec) -> void:
 	else:
 		fwd = fwd.normalized()
 	var heading := atan2(fwd.cross(aim).y, fwd.dot(aim))
-	var steer := clampf(1.05 * heading + 0.08 * cte, -1.0, 1.0)
+	last_heading = heading
+	var steer_ff := clampf(atan(spec.wheelbase_m * kappa) / maxf(spec.steer_max, 0.25), -1.0, 1.0)
+	var steer_cte := atan(2.0 * cte / maxf(spd, 5.0))
+	var steer := clampf(steer_ff + 0.95 * heading + steer_cte, -1.0, 1.0)
 	var v_max := _speed_cap(s, spec)
-	if absf(cte) > 4.0:
-		v_max = minf(v_max, 10.0)
-	if absf(cte) > 6.0:
-		v_max = minf(v_max, 6.0)
-	if absf(heading) > 0.55:
-		v_max = minf(v_max, 12.0)
+	if absf(cte) > 3.0:
+		v_max *= 0.90
+	if absf(cte) > 5.0:
+		v_max = minf(v_max, 14.0)
+	if absf(cte) > 7.0:
+		v_max = minf(v_max, 8.0)
+	last_v_max = v_max
 	var throttle := 0.0
 	var brake := 0.0
-	if spd > v_max + 0.6:
-		brake = clampf((spd - v_max) / 8.0, 0.1, 0.9)
+	if spd > v_max + 0.4:
+		brake = clampf((spd - v_max) / 7.0, 0.12, 0.95)
 		throttle = 0.0
 	else:
-		throttle = clampf((v_max - spd) / 6.5, 0.12, 0.95)
-		if absf(heading) > 0.45:
-			throttle = minf(throttle, 0.28)
+		throttle = clampf((v_max - spd) / 5.5, 0.14, 0.98)
+		if absf(heading) > 0.70:
+			throttle = minf(throttle, 0.42)
+		if absf(cte) > 5.0:
+			throttle = minf(throttle, 0.35)
 	veh.set_test_input(throttle, brake, steer, false)
 
 
+func _curvature(s0: float) -> float:
+	var ds := 6.0
+	var p1: Dictionary = TrackGeometry.sample_at(center, s0)
+	var p2: Dictionary = TrackGeometry.sample_at(center, s0 + ds)
+	var f1: Vector3 = p1["fwd"]
+	var f2: Vector3 = p2["fwd"]
+	f1.y = 0.0
+	f2.y = 0.0
+	if f1.length() < 1e-4 or f2.length() < 1e-4:
+		return 0.0
+	f1 = f1.normalized()
+	f2 = f2.normalized()
+	return atan2(f1.cross(f2).y, f1.dot(f2)) / ds
+
+
 func _speed_cap(s0: float, spec: VehicleSpec) -> float:
-	var mu := spec.mu_asphalt * 0.50 * pow(spec.mu_asphalt / 1.10, 0.40)
-	var a_brake := 6.4 * spec.mu_asphalt
-	var v_cap := 30.0
+	var mu := spec.mu_asphalt * 0.50
+	var a_brake := 5.0 * spec.mu_asphalt
+	var v_cap := 34.0
 	var ds := 0.0
-	while ds <= 180.0:
+	while ds <= 240.0:
 		var p1: Dictionary = TrackGeometry.sample_at(center, s0 + ds)
 		var p2: Dictionary = TrackGeometry.sample_at(center, s0 + ds + 8.0)
 		var f1: Vector3 = p1["fwd"]
