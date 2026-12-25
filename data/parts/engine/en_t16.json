@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "en_t16",
+  "slot": "engine",
+  "tier": 0,
+  "display_name": "1.6 升涡轮发动机",
+  "model": "res://assets/models/engine/en_t16.glb",
+  "mount": "mount_engine",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_kg": {
+      "v": 175,
+      "q": "unverified",
+      "src": null
+    },
+    "peak_power_kw": {
+      "v": 223.7,
+      "q": "official",
+      "src": "SRC-A-OFF",
+      "at_rpm": 6500
+    },
+    "peak_torque_nm": {
+      "v": 370.1,
+      "q": "official",
+      "src": "SRC-A-OFF",
+      "at_rpm": 3000
+    },
+    "torque_curve": {
+      "v": [
+        [
+          800,
+          110
+        ],
+        [
+          1500,
+          190
+        ],
+        [
+          2200,
+          290
+        ],
+        [
+          3000,
+          370.1
+        ],
+        [
+          5500,
+          370.1
+        ],
+        [
+          6000,
+          350
+        ],
+        [
+          6500,
+          328.6
+        ],
+        [
+          7200,
+          285
+        ]
+      ],
+      "q": "unverified",
+      "src": null
+    },
+    "redline_rpm": {
+      "v": 7200,
+      "q": "official",
+      "src": "SRC-A-OFF"
+    },
+    "inertia_kg_m2": {
+      "v": 0.15,
+      "q": "unverified",
+      "src": null
+    },
+    "idle_rpm": {
+      "v": 850,
+      "q": "tuned",
+      "src": null
+    },
+    "launch_rpm": {
+      "v": 3800,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_a_nm": {
+      "v": 14.0,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_b_nm_per_rpm": {
+      "v": 0.005,
+      "q": "tuned",
+      "src": null
+    },
+    "speed_limit_kmh": {
+      "v": 230.0,
+      "q": "official",
+      "src": "SRC-A-OFF"
+    },
+    "transmission_ref": "tr_t16_6"
+  },
+  "effects": []
+}

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mapcor001"]
+
+[ext_resource type="Script" path="res://scripts/maps/map_corner.gd" id="1"]
+
+[node name="MapCorner" type="Node3D"]
+script = ExtResource("1")

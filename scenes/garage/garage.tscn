@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://garage001"]
+
+[ext_resource type="Script" path="res://scripts/garage/garage.gd" id="1_g"]
+
+[node name="Garage" type="Node3D"]
+script = ExtResource("1_g")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]

@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "id": "pf_fwd_hatch",
+  "slot": "platform",
+  "tier": 0,
+  "display_name": "前驱两厢 2.0",
+  "model": "res://assets/models/platform/pf_fwd_hatch.glb",
+  "mount": "",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_curb_kg": {
+      "v": 1330,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "front_axle_share": {
+      "v": 0.597,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "wheelbase_m": {
+      "v": 2.736,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "track_front_m": {
+      "v": 1.537,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "track_rear_m": {
+      "v": 1.565,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "length_m": {
+      "v": 4.547,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "width_m": {
+      "v": 1.801,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "height_m": {
+      "v": 1.415,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "cd": {
+      "v": 0.3,
+      "q": "third_party",
+      "src": "SRC-F-AERO"
+    },
+    "frontal_area_m2": {
+      "v": 2.17,
+      "q": "derived",
+      "src": "SRC-F-OFF"
+    },
+    "brake_disc_front_mm": {
+      "v": 282,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "brake_disc_rear_mm": {
+      "v": 259,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "turn_radius_m": {
+      "v": 5.81,
+      "q": "derived",
+      "src": "SRC-F-OFF"
+    },
+    "steer_max_deg": {
+      "v": 32.2,
+      "q": "derived",
+      "src": "SRC-F-OFF"
+    },
+    "drive_front": {
+      "v": 1.0,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "drive_rear": {
+      "v": 0.0,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "com_height_m": {
+      "v": 0.53,
+      "q": "unverified",
+      "src": null
+    },
+    "arb_front_n_m": {
+      "v": 14000.0,
+      "q": "tuned",
+      "src": null
+    },
+    "arb_rear_n_m": {
+      "v": 12000.0,
+      "q": "tuned",
+      "src": null
+    },
+    "shell_model": "res://assets/models/shell/sh_fwd_hatch.glb",
+    "engine_local": {
+      "x": 0.0,
+      "y": 0.18,
+      "z": -1.28
+    },
+    "stock": {
+      "engine": "en_na20",
+      "tires": "ti_allseason",
+      "suspension": "su_stock",
+      "body": "bo_stock"
+    },
+    "visual_mounts": {
+      "mount_hub_fl": {
+        "x": -0.7685,
+        "y": 0.0,
+        "z": -1.368
+      },
+      "mount_hub_fr": {
+        "x": 0.7685,
+        "y": 0.0,
+        "z": -1.368
+      },
+      "mount_hub_rl": {
+        "x": -0.7825,
+        "y": 0.0,
+        "z": 1.368
+      },
+      "mount_hub_rr": {
+        "x": 0.7825,
+        "y": 0.0,
+        "z": 1.368
+      },
+      "mount_strut_fl": {
+        "x": -0.7685,
+        "y": 0.3,
+        "z": -1.368
+      },
+      "mount_strut_fr": {
+        "x": 0.7685,
+        "y": 0.3,
+        "z": -1.368
+      },
+      "mount_strut_rl": {
+        "x": -0.7825,
+        "y": 0.3,
+        "z": 1.368
+      },
+      "mount_strut_rr": {
+        "x": 0.7825,
+        "y": 0.3,
+        "z": 1.368
+      },
+      "mount_engine": {
+        "x": 0.0,
+        "y": 0.18,
+        "z": -1.28
+      },
+      "mount_shell": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "mount_aero_front": {
+        "x": 0.0,
+        "y": -0.12,
+        "z": -2.1935
+      },
+      "mount_aero_rear": {
+        "x": 0.0,
+        "y": 0.62,
+        "z": 2.1535
+      },
+      "mount_steering": {
+        "x": -0.36,
+        "y": 0.53,
+        "z": -0.45
+      },
+      "cam_driver": {
+        "x": -0.36,
+        "y": 0.86,
+        "z": 0.05
+      }
+    }
+  },
+  "effects": []
+}

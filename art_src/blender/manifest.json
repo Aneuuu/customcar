@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "models": [
+    {
+      "id": "pf_fwd_hatch",
+      "kind": "platform",
+      "mode": "generated",
+      "out": "assets/models/platform/pf_fwd_hatch.glb"
+    },
+    {
+      "id": "pf_rwd_coupe",
+      "kind": "platform",
+      "mode": "generated",
+      "out": "assets/models/platform/pf_rwd_coupe.glb"
+    },
+    {
+      "id": "pf_awd_hatch",
+      "kind": "platform",
+      "mode": "generated",
+      "out": "assets/models/platform/pf_awd_hatch.glb"
+    },
+    {
+      "id": "sh_fwd_hatch",
+      "kind": "shell",
+      "mode": "generated",
+      "out": "assets/models/shell/sh_fwd_hatch.glb",
+      "platform": "pf_fwd_hatch"
+    },
+    {
+      "id": "sh_rwd_coupe",
+      "kind": "shell",
+      "mode": "generated",
+      "out": "assets/models/shell/sh_rwd_coupe.glb",
+      "platform": "pf_rwd_coupe"
+    },
+    {
+      "id": "sh_awd_hatch",
+      "kind": "shell",
+      "mode": "generated",
+      "out": "assets/models/shell/sh_awd_hatch.glb",
+      "platform": "pf_awd_hatch"
+    },
+    {
+      "id": "en_na20",
+      "kind": "engine",
+      "mode": "generated",
+      "out": "assets/models/engine/en_na20.glb"
+    },
+    {
+      "id": "en_na24",
+      "kind": "engine",
+      "mode": "generated",
+      "out": "assets/models/engine/en_na24.glb"
+    },
+    {
+      "id": "en_t16",
+      "kind": "engine",
+      "mode": "generated",
+      "out": "assets/models/engine/en_t16.glb"
+    },
+    {
+      "id": "ti_allseason_w235",
+      "kind": "tire",
+      "mode": "generated",
+      "out": "assets/models/tires/ti_allseason_w235.glb",
+      "width_mm": 235,
+      "pattern": "allseason"
+    },
+    {
+      "id": "ti_allseason_w215",
+      "kind": "tire",
+      "mode": "generated",
+      "out": "assets/models/tires/ti_allseason_w215.glb",
+      "width_mm": 215,
+      "pattern": "allseason"
+    },
+    {
+      "id": "ti_summer_w235",
+      "kind": "tire",
+      "mode": "generated",
+      "out": "assets/models/tires/ti_summer_w235.glb",
+      "width_mm": 235,
+      "pattern": "summer"
+    },
+    {
+      "id": "ti_summer_w215",
+      "kind": "tire",
+      "mode": "generated",
+      "out": "assets/models/tires/ti_summer_w215.glb",
+      "width_mm": 215,
+      "pattern": "summer"
+    },
+    {
+      "id": "ti_semislick_w235",
+      "kind": "tire",
+      "mode": "generated",
+      "out": "assets/models/tires/ti_semislick_w235.glb",
+      "width_mm": 235,
+      "pattern": "semislick"
+    },
+    {
+      "id": "rim_18",
+      "kind": "rim",
+      "mode": "generated",
+      "out": "assets/models/rims/rim_18.glb"
+    },
+    {
+      "id": "su_stock",
+      "kind": "suspension",
+      "mode": "generated",
+      "out": "assets/models/suspension/su_stock.glb",
+      "coil": [
+        0.42,
+        0.42,
+        0.44
+      ]
+    },
+    {
+      "id": "su_street",
+      "kind": "suspension",
+      "mode": "generated",
+      "out": "assets/models/suspension/su_street.glb",
+      "coil": [
+        0.85,
+        0.75,
+        0.12
+      ]
+    },
+    {
+      "id": "su_track",
+      "kind": "suspension",
+      "mode": "generated",
+      "out": "assets/models/suspension/su_track.glb",
+      "coil": [
+        0.78,
+        0.12,
+        0.12
+      ]
+    },
+    {
+      "id": "bo_light_panel",
+      "kind": "panel",
+      "mode": "generated",
+      "out": "assets/models/body/bo_light_panel.glb"
+    },
+    {
+      "id": "aero_splitter",
+      "kind": "splitter",
+      "mode": "generated",
+      "out": "assets/models/aero/aero_splitter.glb"
+    },
+    {
+      "id": "aero_wing",
+      "kind": "wing",
+      "mode": "generated",
+      "out": "assets/models/aero/aero_wing.glb"
+    },
+    {
+      "id": "steering_plain",
+      "kind": "steering",
+      "mode": "generated",
+      "out": "assets/models/steering/steering_plain.glb"
+    },
+    {
+      "id": "garage_room",
+      "kind": "garage",
+      "mode": "generated",
+      "out": "assets/models/props/garage_room.glb"
+    },
+    {
+      "id": "cone",
+      "kind": "cone",
+      "mode": "generated",
+      "out": "assets/models/props/cone.glb"
+    },
+    {
+      "id": "barrier",
+      "kind": "barrier",
+      "mode": "generated",
+      "out": "assets/models/props/barrier.glb"
+    },
+    {
+      "id": "distance_board",
+      "kind": "board",
+      "mode": "generated",
+      "out": "assets/models/props/distance_board.glb"
+    }
+  ]
+}

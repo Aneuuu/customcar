@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "tr_na24_6",
+  "gears": {
+    "v": [
+      3.626,
+      2.189,
+      1.541,
+      1.213,
+      1.0,
+      0.767
+    ],
+    "q": "official",
+    "src": "SRC-R-OFF"
+  },
+  "reverse": {
+    "v": 3.438,
+    "q": "official",
+    "src": "SRC-R-OFF"
+  },
+  "final_drive": {
+    "v": [
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1
+    ],
+    "q": "official",
+    "src": "SRC-R-OFF"
+  },
+  "final_drive_reverse": {
+    "v": 4.1,
+    "q": "official",
+    "src": "SRC-R-OFF"
+  }
+}

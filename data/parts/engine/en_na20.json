@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "id": "en_na20",
+  "slot": "engine",
+  "tier": 0,
+  "display_name": "2.0 升自然吸气发动机",
+  "model": "res://assets/models/engine/en_na20.glb",
+  "mount": "mount_engine",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_kg": {
+      "v": 150,
+      "q": "unverified",
+      "src": null
+    },
+    "peak_power_kw": {
+      "v": 117.8,
+      "q": "official",
+      "src": "SRC-F-OFF",
+      "at_rpm": 6500
+    },
+    "peak_torque_nm": {
+      "v": 187.1,
+      "q": "official",
+      "src": "SRC-F-OFF",
+      "at_rpm": 4200
+    },
+    "torque_curve": {
+      "v": [
+        [
+          800,
+          120
+        ],
+        [
+          1500,
+          150
+        ],
+        [
+          2500,
+          170
+        ],
+        [
+          3500,
+          183
+        ],
+        [
+          4200,
+          187.1
+        ],
+        [
+          5000,
+          185
+        ],
+        [
+          5800,
+          180
+        ],
+        [
+          6500,
+          173.1
+        ],
+        [
+          6800,
+          165
+        ]
+      ],
+      "q": "unverified",
+      "src": null
+    },
+    "redline_rpm": {
+      "v": 6800,
+      "q": "official",
+      "src": "SRC-F-OFF"
+    },
+    "inertia_kg_m2": {
+      "v": 0.14,
+      "q": "unverified",
+      "src": null
+    },
+    "idle_rpm": {
+      "v": 750,
+      "q": "tuned",
+      "src": null
+    },
+    "launch_rpm": {
+      "v": 2800,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_a_nm": {
+      "v": 14.0,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_b_nm_per_rpm": {
+      "v": 0.004,
+      "q": "tuned",
+      "src": null
+    },
+    "speed_limit_kmh": {
+      "v": 0.0,
+      "q": "unverified",
+      "src": null
+    },
+    "transmission_ref": "tr_na20_6"
+  },
+  "effects": []
+}

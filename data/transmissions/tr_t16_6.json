@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "tr_t16_6",
+  "gears": {
+    "v": [
+      3.538,
+      2.238,
+      1.535,
+      1.162,
+      1.081,
+      0.902
+    ],
+    "q": "official",
+    "src": "SRC-A-OFF"
+  },
+  "reverse": {
+    "v": 3.831,
+    "q": "official",
+    "src": "SRC-A-OFF"
+  },
+  "final_drive": {
+    "v": [
+      4.058,
+      4.058,
+      4.058,
+      4.058,
+      3.45,
+      3.45
+    ],
+    "q": "official",
+    "src": "SRC-A-OFF"
+  },
+  "final_drive_reverse": {
+    "v": 3.45,
+    "q": "official",
+    "src": "SRC-A-OFF"
+  }
+}

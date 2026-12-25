@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "slots": [
+    {
+      "id": "platform",
+      "index": 1,
+      "name": "底盘平台",
+      "mount": "",
+      "enabled": true,
+      "camera": {
+        "yaw_deg": 35,
+        "pitch_deg": 18,
+        "distance": 6.2,
+        "target_y": 0.45
+      }
+    },
+    {
+      "id": "engine",
+      "index": 2,
+      "name": "发动机",
+      "mount": "mount_engine",
+      "enabled": true,
+      "camera": {
+        "yaw_deg": 20,
+        "pitch_deg": 12,
+        "distance": 3.4,
+        "target_y": 0.55,
+        "target_z": -1.1
+      }
+    },
+    {
+      "id": "tires",
+      "index": 3,
+      "name": "轮胎",
+      "mount": "mount_hub_fl",
+      "enabled": true,
+      "camera": {
+        "yaw_deg": -80,
+        "pitch_deg": 16,
+        "distance": 2.2,
+        "target_x": -0.85,
+        "target_y": 0.12,
+        "target_z": -1.25
+      }
+    },
+    {
+      "id": "suspension",
+      "index": 4,
+      "name": "悬挂",
+      "mount": "mount_strut_fl",
+      "enabled": true,
+      "camera": {
+        "yaw_deg": -55,
+        "pitch_deg": 18,
+        "distance": 2.45,
+        "target_x": -0.85,
+        "target_y": 0.22,
+        "target_z": -1.2
+      }
+    },
+    {
+      "id": "body",
+      "index": 5,
+      "name": "车身",
+      "mount": "mount_shell",
+      "enabled": true,
+      "camera": {
+        "yaw_deg": -40,
+        "pitch_deg": 22,
+        "distance": 6.5,
+        "target_y": 0.5
+      }
+    }
+  ]
+}

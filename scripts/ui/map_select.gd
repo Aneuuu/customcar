@@ -1,0 +1,36 @@
+extends Control
+
+signal chosen(map_id: String)
+signal back
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.08, 0.1, 0.92)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_CENTER)
+	v.position = Vector2(560, 220)
+	v.custom_minimum_size = Vector2(800, 400)
+	add_child(v)
+	v.add_child(UiTheme.label(Locale.t("map_select_title"), 32))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	for m in PartDatabase.maps:
+		var p := UiTheme.panel()
+		p.custom_minimum_size = Vector2(240, 220)
+		var inner := VBoxContainer.new()
+		p.add_child(inner)
+		inner.add_child(UiTheme.icon_rect("res://assets/ui/%s.svg" % str(m.get("id", "")), 64.0))
+		inner.add_child(UiTheme.label(str(m.get("display_name", "")), 22))
+		inner.add_child(UiTheme.label(str(m.get("look", "")), 16, Color(0.8, 0.8, 0.75)))
+		var b := UiTheme.button(Locale.t("start_drive"))
+		var mid := str(m.get("id", ""))
+		b.pressed.connect(func(): chosen.emit(mid))
+		inner.add_child(b)
+		row.add_child(p)
+	var back_b := UiTheme.button(Locale.t("back_garage"))
+	back_b.pressed.connect(func(): back.emit())
+	v.add_child(back_b)

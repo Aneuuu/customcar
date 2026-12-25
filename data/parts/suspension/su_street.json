@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "su_street",
+  "slot": "suspension",
+  "tier": 1,
+  "display_name": "街道绞牙",
+  "model": "res://assets/models/suspension/su_street.glb",
+  "mount": "mount_strut_fl",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_delta_kg": {
+      "v": 0.0,
+      "q": "unverified",
+      "src": null
+    },
+    "zeta_bump": {
+      "v": 0.45,
+      "q": "unverified",
+      "src": null
+    },
+    "zeta_rebound": {
+      "v": 0.48,
+      "q": "unverified",
+      "src": null
+    },
+    "drop_m": {
+      "v": 0.027,
+      "q": "derived",
+      "src": "SRC-R-SPRING"
+    },
+    "travel_remain_m": {
+      "v": 0.065,
+      "q": "unverified",
+      "src": null
+    },
+    "k_wheel_kn_m": {
+      "pf_fwd_hatch": {
+        "front": {
+          "v": 57.2,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 32.4,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      },
+      "pf_rwd_coupe": {
+        "front": {
+          "v": 49.0,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 36.5,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      },
+      "pf_awd_hatch": {
+        "front": {
+          "v": 62.7,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 36.6,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      }
+    }
+  },
+  "effects": []
+}

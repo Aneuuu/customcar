@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "ti_allseason",
+  "slot": "tires",
+  "tier": 0,
+  "display_name": "全季街胎",
+  "model": "res://assets/models/tires/ti_allseason_w235.glb",
+  "mount": "mount_hub_fl",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_kg": {
+      "v": 10.4,
+      "q": "third_party",
+      "src": "SRC-T-MASS"
+    },
+    "mu_asphalt": {
+      "v": 0.98,
+      "q": "tuned",
+      "src": null
+    },
+    "mu_gravel": {
+      "v": 0.58,
+      "q": "tuned",
+      "src": null
+    },
+    "mu_dirt": {
+      "v": 0.52,
+      "q": "tuned",
+      "src": null
+    },
+    "rolling_resistance": {
+      "v": 0.009,
+      "q": "tuned",
+      "src": null
+    },
+    "models_by_platform": {
+      "default": "res://assets/models/tires/ti_allseason_w235.glb",
+      "pf_fwd_hatch": "res://assets/models/tires/ti_allseason_w235.glb",
+      "pf_rwd_coupe": "res://assets/models/tires/ti_allseason_w215.glb",
+      "pf_awd_hatch": "res://assets/models/tires/ti_allseason_w235.glb"
+    },
+    "size_by_platform": {
+      "pf_fwd_hatch": "235/40R18",
+      "pf_rwd_coupe": "215/40R18",
+      "pf_awd_hatch": "235/40R18"
+    },
+    "rim_model": "res://assets/models/rims/rim_18.glb"
+  },
+  "effects": []
+}
