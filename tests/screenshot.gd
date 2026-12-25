@@ -11,7 +11,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	await _shot_garage(dir)
 	await _shot_drive(dir, DrivingCamera.MODE_CHASE, "/drive_chase.png")
-	await _shot_drive(dir, DrivingCamera.MODE_HOOD, "/drive_hood.png")
+	await _shot_drive(dir, DrivingCamera.MODE_DRIVER, "/drive_hood.png")
 	print("screenshots written to ", ProjectSettings.globalize_path(dir))
 	get_tree().quit(0)
 
@@ -33,7 +33,7 @@ func _shot_garage(dir: String) -> void:
 
 
 func _shot_drive(dir: String, mode: int, file: String) -> void:
-	BuildState.camera_mode = "driver" if mode == DrivingCamera.MODE_HOOD else "chase"
+	BuildState.camera_mode = "driver" if mode == DrivingCamera.MODE_DRIVER else "chase"
 	var d := preload("res://scenes/maps/drive_world.tscn").instantiate()
 	add_child(d)
 	d.start("map_straight")

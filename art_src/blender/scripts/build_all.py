@@ -62,14 +62,80 @@ def new_obj(name, mesh, loc=(0, 0, 0), rot=(0, 0, 0), parent=None):
     return obj
 
 
-def empty(name, loc, parent=None):
+def empty(name, loc, parent=None, rot=None):
     obj = bpy.data.objects.new(name, None)
     obj.empty_display_type = "PLAIN_AXES"
     obj.empty_display_size = 0.08
     obj.location = loc
+    if rot is not None:
+        obj.rotation_euler = Euler(rot)
     bpy.context.collection.objects.link(obj)
     if parent:
         obj.parent = parent
+    return obj
+
+
+# Godot (right, up, back) -> Blender (right, forward, up)
+def g_to_b(p):
+    return (p[0], -p[2], p[1])
+
+
+# Per-platform cabin / shell layout from docs/continuation-decisions.md §3.
+# cam/steer are Godot metres. Belt and body cuts are Blender metres (Y forward, Z up).
+LAYOUT = {
+    "pf_rwd_coupe": {
+        "cam": (-0.36, 0.77, 0.10),
+        "steer": (-0.36, 0.44, -0.40),
+        "ws_root_y": 0.84,
+        "ws_top_y": 0.26,
+        "roof_rear_y": -0.80,
+        "rw_root_y": -1.42,
+        "belt_z": 0.57,
+        "hood_front_z": 0.34,
+        "tail_z": 0.56,
+    },
+    "pf_fwd_hatch": {
+        "cam": (-0.36, 0.86, 0.05),
+        "steer": (-0.36, 0.53, -0.45),
+        "ws_root_y": 0.98,
+        "ws_top_y": 0.34,
+        "roof_rear_y": -1.50,
+        "rw_root_y": -1.95,
+        "belt_z": 0.63,
+        "hood_front_z": 0.37,
+        "tail_z": 0.62,
+    },
+    "pf_awd_hatch": {
+        "cam": (-0.36, 0.89, 0.05),
+        "steer": (-0.36, 0.56, -0.45),
+        "ws_root_y": 0.95,
+        "ws_top_y": 0.32,
+        "roof_rear_y": -1.45,
+        "rw_root_y": -1.88,
+        "belt_z": 0.64,
+        "hood_front_z": 0.39,
+        "tail_z": 0.64,
+    },
+}
+
+
+def plate(name, sx, sy, sz, loc, parent, material, rot=(0.0, 0.0, 0.0)):
+    obj = new_obj(name, box_mesh(name + "_m", sx, sy, sz), loc, rot, parent)
+    assign(obj, material)
+    return obj
+
+
+def bar_y(name, p0, p1, width, thick, parent, material):
+    a = Vector(p0)
+    b = Vector(p1)
+    delta = b - a
+    length = delta.length
+    if length < 1e-5:
+        return None
+    mid = (a + b) * 0.5
+    obj = new_obj(name, box_mesh(name + "_m", width, length, thick), mid, parent=parent)
+    obj.rotation_euler = delta.to_track_quat("Y", "Z").to_euler()
+    assign(obj, material)
     return obj
 
 
@@ -105,6 +171,33 @@ def _rot(x, y, z):
     from mathutils import Matrix
 
     return Matrix.Rotation(x, 4, "X") @ Matrix.Rotation(y, 4, "Y") @ Matrix.Rotation(z, 4, "Z")
+
+
+def torus_xz(name, major, minor, n1=28, n2=12):
+    # Blender XZ plane, axial +Y. After export_yup this is Godot XY, axial -Z.
+    mesh = bpy.data.meshes.new(name)
+    verts = []
+    faces = []
+    for i in range(n1):
+        u = i / n1 * math.tau
+        cu, su = math.cos(u), math.sin(u)
+        for j in range(n2):
+            vv = j / n2 * math.tau
+            cv, sv = math.cos(vv), math.sin(vv)
+            r = major + minor * cv
+            verts.append((r * cu, minor * sv, r * su))
+    for i in range(n1):
+        i2 = (i + 1) % n1
+        for j in range(n2):
+            j2 = (j + 1) % n2
+            a = i * n2 + j
+            b = i2 * n2 + j
+            c = i2 * n2 + j2
+            d = i * n2 + j2
+            faces.append((a, b, c, d))
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    return mesh
 
 
 def torus_mesh(name, major, minor, n1=28, n2=12):
@@ -167,34 +260,60 @@ def groove_tire(mesh, width, pattern):
 def platform_from(pid, spec, mats):
     L = v(spec, "length_m")
     W = v(spec, "width_m")
-    H = v(spec, "height_m")
     wb = v(spec, "wheelbase_m")
     tf = v(spec, "track_front_m")
     tr = v(spec, "track_rear_m")
     el = spec.get("engine_local", {})
+    lay = LAYOUT[pid]
+    cam_b = g_to_b(lay["cam"])
+    steer_b = g_to_b(lay["steer"])
     root = bpy.data.objects.new(pid, None)
     bpy.context.collection.objects.link(root)
-    floor = new_obj("vis_floor", box_mesh("floor", W * 0.72, L * 0.78, 0.06), (0, 0, -0.04), parent=root)
+    floor = new_obj("vis_floor", box_mesh("floor", W * 0.62, L * 0.55, 0.04), (0, -0.15, -0.06), parent=root)
     assign(floor, mats["chassis"])
     for sx in (-1, 1):
         sill = new_obj(
             f"vis_sill_{'l' if sx < 0 else 'r'}",
-            box_mesh("sill", 0.08, L * 0.7, 0.12),
-            (sx * W * 0.32, 0, 0.04),
+            box_mesh("sill", 0.07, L * 0.5, 0.08),
+            (sx * W * 0.28, -0.1, 0.02),
             parent=root,
         )
         assign(sill, mats["chassis"])
-    dash = new_obj("vis_dash", box_mesh("dash", W * 0.62, 0.28, 0.22), (0, wb * 0.18, 0.42), parent=root)
-    assign(dash, mats["interior"])
-    seat_f = new_obj("vis_seat_fl", box_mesh("seat", 0.42, 0.48, 0.38), (-0.32, 0.12, 0.22), parent=root)
-    assign(seat_f, mats["seat"])
-    seat_fr = new_obj("vis_seat_fr", box_mesh("seat2", 0.42, 0.48, 0.38), (0.32, 0.12, 0.22), parent=root)
-    assign(seat_fr, mats["seat"])
-    rear = new_obj("vis_seats_rear", box_mesh("rseat", W * 0.55, 0.42, 0.32), (0, -0.55, 0.2), parent=root)
-    assign(rear, mats["seat"])
-    tunnel = new_obj("vis_tunnel", box_mesh("tun", 0.18, L * 0.45, 0.1), (0, 0, 0.04), parent=root)
-    assign(tunnel, mats["chassis"])
-    # mounts in Blender: +Y forward, +X right, +Z up. Godot hub FL = (-tf/2, 0, -wb/2) -> BL (-tf/2, wb/2, 0)
+    # Dash: driver-side lip ~0.70 m ahead and 0.27 m below the eye, front at the cowl.
+    eye = Vector(cam_b)
+    dash_y0 = eye.y + 0.55
+    dash_y1 = lay["ws_root_y"]
+    dash_z_lip = eye.z - 0.27
+    dash_z_cowl = lay["belt_z"] - 0.06
+    dash = plate(
+        "vis_dash",
+        W * 0.58,
+        max(0.22, dash_y1 - dash_y0),
+        0.16,
+        (0.0, (dash_y0 + dash_y1) * 0.5, (dash_z_lip + dash_z_cowl) * 0.5),
+        root,
+        mats["interior"],
+    )
+    _ = dash
+    shroud = plate(
+        "vis_shroud",
+        0.38,
+        0.10,
+        0.18,
+        (eye.x, eye.y + 0.62, eye.z - 0.20 - 0.09),
+        root,
+        mats["interior"],
+    )
+    _ = shroud
+    # Seats stay behind the 0.25 m eye sphere: front face <= eye.y - 0.28.
+    seat_y = eye.y - 0.52
+    seat_fl = plate("vis_seat_fl", 0.42, 0.48, 0.38, (-0.36, seat_y, 0.18), root, mats["seat"])
+    seat_fr = plate("vis_seat_fr", 0.42, 0.48, 0.38, (0.36, seat_y, 0.18), root, mats["seat"])
+    _ = (seat_fl, seat_fr)
+    rear = plate("vis_seats_rear", W * 0.50, 0.40, 0.30, (0.0, min(-0.70, lay["roof_rear_y"] + 0.15), 0.18), root, mats["seat"])
+    _ = rear
+    tunnel = plate("vis_tunnel", 0.16, 0.70, 0.10, (0.0, eye.y - 0.15, 0.02), root, mats["chassis"])
+    _ = tunnel
     empty("mount_hub_fl", (-tf / 2, wb / 2, 0), root)
     empty("mount_hub_fr", (tf / 2, wb / 2, 0), root)
     empty("mount_hub_rl", (-tr / 2, -wb / 2, 0), root)
@@ -203,14 +322,12 @@ def platform_from(pid, spec, mats):
     empty("mount_strut_fr", (tf / 2, wb / 2, 0.30), root)
     empty("mount_strut_rl", (-tr / 2, -wb / 2, 0.30), root)
     empty("mount_strut_rr", (tr / 2, -wb / 2, 0.30), root)
-    # engine_local is Godot (x,y,z)=(right, up, back). Blender (x, y_fwd, z_up) = (x, -z, y)
     empty("mount_engine", (el.get("x", 0), -el.get("z", -1.1), el.get("y", 0.16)), root)
     empty("mount_shell", (0, 0, 0), root)
     empty("mount_aero_front", (0, L / 2 - 0.08, -0.12), root)
-    empty("mount_aero_rear", (0, -L / 2 + 0.12, 0.42), root)
-    empty("mount_steering", (-0.32, 0.38, 0.52), root)
-    empty("cam_driver", (-0.32, 0.08, 0.62), root)
-    _ = (H,)  # height used by shells
+    empty("mount_aero_rear", (0, -L / 2 + 0.12, lay["tail_z"]), root)
+    empty("mount_steering", steer_b, root, rot=(-math.radians(22.0), 0.0, 0.0))
+    empty("cam_driver", cam_b, root)
     return root
 
 
@@ -218,38 +335,134 @@ def shell_from(pid, spec, mats, color):
     L = v(spec, "length_m")
     W = v(spec, "width_m")
     H = v(spec, "height_m")
+    wb = v(spec, "wheelbase_m")
+    lay = LAYOUT[pid.replace("sh_", "pf_")]
     root = bpy.data.objects.new(pid, None)
     bpy.context.collection.objects.link(root)
-    # original boxy cabin: no brand grille, rectangular lamps
-    # Origin is hub height, so the roof sits at overall height minus the wheel radius.
-    roof = H - 0.32
-    belt = H * 0.43
-    cab_l = L * 0.42
-    cab_y = -0.08
-    glass_h = (roof - belt) * 0.74
-    glass_z = belt + (roof - belt) * 0.5
-    body = new_obj("vis_shell_body", box_mesh("body", W * 0.995, L * 0.985, H * 0.42), (0, 0, H * 0.22), parent=root)
-    assign(body, mats["body"])
-    cabin = new_obj("vis_shell_cabin", box_mesh("cabin", W * 0.82, cab_l, roof - H * 0.31), (0, cab_y, (roof + H * 0.31) / 2), parent=root)
-    assign(cabin, mats["body"])
-    glass_f = new_obj("vis_glass_front", box_mesh("gf", W * 0.72, 0.03, glass_h), (0, cab_y + cab_l / 2 + 0.01, glass_z), parent=root)
-    assign(glass_f, mats["glass"])
-    glass_r = new_obj("vis_glass_rear", box_mesh("gr", W * 0.7, 0.03, glass_h), (0, cab_y - cab_l / 2 - 0.01, glass_z), parent=root)
-    assign(glass_r, mats["glass"])
-    for sx, name in ((-1, "l"), (1, "r")):
-        g = new_obj(f"vis_glass_side_{name}", box_mesh("gs", 0.03, L * 0.36, glass_h), (sx * (W * 0.41 + 0.01), cab_y, glass_z), parent=root)
-        assign(g, mats["glass"])
-    # generic rectangular lamps
-    for sx in (-1, 1):
-        lamp = new_obj(f"vis_lamp_f_{sx}", box_mesh("lf", 0.22, 0.06, 0.08), (sx * W * 0.32, L / 2 - 0.03, H * 0.24), parent=root)
-        assign(lamp, mats["lamp"])
-        rlamp = new_obj(f"vis_lamp_r_{sx}", box_mesh("lr", 0.2, 0.06, 0.08), (sx * W * 0.32, -L / 2 + 0.03, H * 0.26), parent=root)
-        assign(rlamp, mats["rear"])
-    # bumper slabs
-    fb = new_obj("vis_shell_bumper_f", box_mesh("bf", W * 0.9, 0.12, 0.16), (0, L / 2 - 0.06, 0.08), parent=root)
-    assign(fb, mats["body"])
-    rb = new_obj("vis_shell_bumper_r", box_mesh("br", W * 0.9, 0.12, 0.16), (0, -L / 2 + 0.06, 0.08), parent=root)
-    assign(rb, mats["body"])
+    roof_z = H - 0.32
+    sill_z = -0.13
+    t = 0.05
+    belt = lay["belt_z"]
+    ws_root = lay["ws_root_y"]
+    ws_top = lay["ws_top_y"]
+    roof_rear = lay["roof_rear_y"]
+    rw_root = lay["rw_root_y"]
+    hood_fz = lay["hood_front_z"]
+    tail_z = lay["tail_z"]
+    half = W * 0.5
+    y_f = L * 0.5
+    y_r = -L * 0.5
+    hub_f = wb * 0.5
+    hub_r = -wb * 0.5
+    arch = 0.38
+    arch_top = 0.40
+    body = mats["body"]
+    pillar_m = mats["pillar"]
+    glass_f = mats["glass_f"]
+    glass_s = mats["glass"]
+    # Nose, hood, tail, trunk — outer envelope hits L × W × (H − R).
+    plate("vis_shell_nose", W, t, hood_fz - sill_z, (0.0, y_f - t * 0.5, (hood_fz + sill_z) * 0.5), root, body)
+    bar_y(
+        "vis_shell_hood",
+        (0.0, y_f, hood_fz - 0.02),
+        (0.0, ws_root, belt - 0.02),
+        W,
+        0.04,
+        root,
+        body,
+    )
+    plate("vis_shell_cowl", W - 0.04, 0.10, 0.12, (0.0, ws_root - 0.02, belt - 0.04), root, body)
+    plate("vis_shell_tail", W, t, tail_z - sill_z, (0.0, y_r + t * 0.5, (tail_z + sill_z) * 0.5), root, body)
+    trunk_len = max(0.20, rw_root - y_r)
+    plate(
+        "vis_shell_trunk",
+        W - 0.08,
+        trunk_len,
+        0.04,
+        (0.0, (rw_root + y_r) * 0.5, tail_z - 0.02),
+        root,
+        body,
+    )
+    plate("vis_shell_bumper_f", W * 0.92, 0.10, 0.14, (0.0, y_f - 0.06, sill_z + 0.10), root, body)
+    plate("vis_shell_bumper_r", W * 0.92, 0.10, 0.14, (0.0, y_r + 0.06, sill_z + 0.10), root, body)
+    plate("vis_shell_roof", 2.0 * (half - 0.20), max(0.20, ws_top - roof_rear), t, (0.0, (ws_top + roof_rear) * 0.5, roof_z - t * 0.5 - 0.01), root, body)
+    # Headliner only aft of the eye so VIEW-clear stays clear.
+    plate(
+        "vis_shell_headliner",
+        2.0 * (half - 0.24),
+        max(0.15, -0.35 - roof_rear),
+        0.03,
+        (0.0, (-0.35 + roof_rear) * 0.5, roof_z - 0.05),
+        root,
+        pillar_m,
+    )
+    # Side skins with wheel-arch openings (front/rear ±0.38 m, open below z=0.40).
+    for sx, side in ((-1.0, "l"), (1.0, "r")):
+        x = sx * (half - t * 0.5)
+        t_arch = (hub_f + arch - ws_root) / max(y_f - ws_root, 0.1)
+        t_arch = max(0.0, min(1.0, t_arch))
+        arch_f_top = belt + t_arch * (hood_fz - belt)
+        arch_f_top = max(arch_f_top, arch_top + 0.05)
+        segs = [
+            ("nose", hub_f + arch, y_f, sill_z, hood_fz),
+            ("door", hub_r + arch, hub_f - arch, sill_z, belt),
+            ("tail", y_r, hub_r - arch, sill_z, belt),
+            ("arch_f", hub_f - arch, hub_f + arch, arch_top, arch_f_top),
+            ("arch_r", hub_r - arch, hub_r + arch, arch_top, belt),
+        ]
+        for key, ya, yb, z0, z1 in segs:
+            ly = abs(yb - ya)
+            lz = abs(z1 - z0)
+            if ly < 0.04 or lz < 0.03:
+                continue
+            plate(
+                f"vis_shell_{key}_{side}",
+                t,
+                ly,
+                lz,
+                (x, (ya + yb) * 0.5, (z0 + z1) * 0.5),
+                root,
+                body,
+            )
+        # A/B/C pillars. Root half-width W/2−0.10, roof W/2−0.20.
+        x_root = sx * (half - 0.10)
+        x_roof = sx * (half - 0.20)
+        bar_y(f"vis_shell_apillar_{side}", (x_root, ws_root, belt), (x_roof, ws_top, roof_z - 0.04), 0.06, 0.09, root, pillar_m)
+        b_y = (ws_top + roof_rear) * 0.5
+        bar_y(f"vis_shell_bpillar_{side}", (x_root, b_y, belt), (x_roof, b_y, roof_z - 0.04), 0.06, 0.09, root, pillar_m)
+        bar_y(f"vis_shell_cpillar_{side}", (x_root, rw_root, belt), (x_roof, roof_rear, roof_z - 0.04), 0.06, 0.09, root, pillar_m)
+        g_h = roof_z - belt - 0.08
+        plate(
+            f"vis_glass_side_{side}",
+            0.02,
+            max(0.20, ws_top - roof_rear - 0.08),
+            g_h,
+            (sx * (half - 0.14), (ws_top + roof_rear) * 0.5, belt + 0.02 + g_h * 0.5),
+            root,
+            glass_s,
+        )
+    bar_y(
+        "vis_glass_front",
+        (0.0, ws_root, belt + 0.02),
+        (0.0, ws_top, roof_z - 0.05),
+        2.0 * (half - 0.22),
+        0.02,
+        root,
+        glass_f,
+    )
+    bar_y(
+        "vis_glass_rear",
+        (0.0, roof_rear, roof_z - 0.05),
+        (0.0, rw_root, belt + 0.04),
+        2.0 * (half - 0.24),
+        0.02,
+        root,
+        glass_s,
+    )
+    for sx in (-1.0, 1.0):
+        plate(f"vis_lamp_f_{int(sx)}", 0.22, 0.05, 0.08, (sx * W * 0.32, y_f - 0.04, hood_fz - 0.12), root, mats["lamp"])
+        plate(f"vis_lamp_r_{int(sx)}", 0.20, 0.05, 0.08, (sx * W * 0.32, y_r + 0.04, tail_z - 0.14), root, mats["rear"])
+    _ = color
     return root
 
 
@@ -264,13 +477,13 @@ def engine_from(eid, mats):
         intake = new_obj("vis_intake", box_mesh("i", 0.16, 0.32, 0.1), (0.22, 0, 0.18), parent=root)
         assign(intake, mats["black"])
     elif eid == "en_na24":
-        block = new_obj("vis_block", box_mesh("b", 0.48, 0.48, 0.34), (0, 0, 0), parent=root)
+        block = new_obj("vis_block", box_mesh("b", 0.48, 0.48, 0.28), (0, 0, -0.02), parent=root)
         assign(block, mats["iron"])
-        head = new_obj("vis_head", box_mesh("h", 0.48, 0.46, 0.14), (0, 0, 0.24), parent=root)
+        head = new_obj("vis_head", box_mesh("h", 0.48, 0.46, 0.12), (0, 0, 0.18), parent=root)
         assign(head, mats["al2"])
-        cover = new_obj("vis_cover", box_mesh("c", 0.4, 0.4, 0.04), (0, 0, 0.34), parent=root)
+        cover = new_obj("vis_cover", box_mesh("c", 0.4, 0.4, 0.03), (0, 0, 0.255), parent=root)
         assign(cover, mats["black"])
-        intake = new_obj("vis_intake", cyl_mesh("i", 0.06, 0.4, 12, "Y"), (0.28, 0, 0.2), parent=root)
+        intake = new_obj("vis_intake", cyl_mesh("i", 0.06, 0.36, 12, "Y"), (0.28, 0, 0.14), parent=root)
         assign(intake, mats["al"])
     else:
         block = new_obj("vis_block", box_mesh("b", 0.4, 0.36, 0.3), (0, 0, 0), parent=root)
@@ -362,11 +575,11 @@ def build_item(item, platforms, mats):
     elif kind == "shell":
         spec = platforms[item["platform"]]["spec"]
         colors = {
-            "sh_fwd_hatch": (0.62, 0.64, 0.66),
+            "sh_fwd_hatch": (0.36, 0.38, 0.40),
             "sh_rwd_coupe": (0.22, 0.24, 0.28),
-            "sh_awd_hatch": (0.48, 0.44, 0.38),
+            "sh_awd_hatch": (0.40, 0.36, 0.32),
         }
-        mats["body"] = mat("mat_body", colors[iid], 0.45, 0.05)
+        mats["body"] = mat("mat_body", colors[iid], 0.65, 0.0)
         shell_from(iid, spec, mats, colors[iid])
     elif kind == "engine":
         engine_from(iid, mats)
@@ -391,20 +604,31 @@ def build_item(item, platforms, mats):
     elif kind == "wing":
         root = bpy.data.objects.new(iid, None)
         bpy.context.collection.objects.link(root)
-        plane = new_obj("vis_wing", box_mesh("w", 1.35, 0.22, 0.04), (0, 0, 0.12), parent=root)
+        plane = new_obj("vis_wing", box_mesh("w", 1.35, 0.22, 0.04), (0, 0, 0.18), parent=root)
         assign(plane, mats["aero"])
         for sx in (-1, 1):
-            end = new_obj(f"vis_end_{sx}", box_mesh("e", 0.04, 0.22, 0.16), (sx * 0.67, 0, 0.12), parent=root)
+            end = new_obj(f"vis_end_{sx}", box_mesh("e", 0.04, 0.22, 0.16), (sx * 0.67, 0, 0.18), parent=root)
             assign(end, mats["aero"])
-        stalk = new_obj("vis_stalk", box_mesh("st", 0.08, 0.08, 0.16), (0, 0, 0.0), parent=root)
+        stalk = new_obj("vis_stalk", box_mesh("st", 0.08, 0.08, 0.18), (0, 0, 0.09), parent=root)
         assign(stalk, mats["aero"])
     elif kind == "steering":
         root = bpy.data.objects.new(iid, None)
         bpy.context.collection.objects.link(root)
-        rim = new_obj("vis_steer_ring", torus_mesh("sw", 0.16, 0.016, 24, 8), parent=root)
+        rim = new_obj("vis_steer_ring", torus_xz("sw", 0.175, 0.016, 28, 10), parent=root)
         assign(rim, mats["black"])
-        hub = new_obj("vis_hub", cyl_mesh("sh", 0.035, 0.03, 12, "Z"), parent=root)
+        hub = new_obj("vis_hub", cyl_mesh("sh", 0.035, 0.03, 12, "Y"), parent=root)
         assign(hub, mats["metal"])
+        for i, ang in enumerate((math.radians(30.0), math.radians(150.0), math.radians(270.0))):
+            sp = new_obj(
+                f"vis_spoke_{i}",
+                box_mesh("sp", 0.14, 0.03, 0.02),
+                (math.cos(ang) * 0.08, 0.0, math.sin(ang) * 0.08),
+                (0.0, 0.0, ang - math.pi * 0.5),
+                parent=root,
+            )
+            assign(sp, mats["metal"])
+        mark = new_obj("vis_steer_mark", box_mesh("mk", 0.03, 0.02, 0.04), (0.0, 0.0, 0.175), parent=root)
+        assign(mark, mats["mark"])
     elif kind == "garage":
         root = bpy.data.objects.new(iid, None)
         bpy.context.collection.objects.link(root)
@@ -452,7 +676,10 @@ def make_mats():
         "chassis": mat("mat_chassis", (0.14, 0.14, 0.15), 0.6, 0.3),
         "interior": mat("mat_interior", (0.18, 0.18, 0.2), 0.7, 0.0),
         "seat": mat("mat_seat", (0.12, 0.13, 0.14), 0.8, 0.0),
-        "glass": mat("mat_glass", (0.12, 0.16, 0.2), 0.05, 0.0, 0.35),
+        "glass": mat("mat_glass", (0.12, 0.16, 0.2), 0.05, 0.0, 0.25),
+        "glass_f": mat("mat_glass_f", (0.10, 0.14, 0.18), 0.04, 0.0, 0.06),
+        "pillar": mat("mat_pillar", (0.12, 0.12, 0.13), 0.85, 0.0),
+        "mark": mat("mat_mark", (0.85, 0.35, 0.08), 0.5, 0.0),
         "lamp": mat("mat_lamp", (0.92, 0.92, 0.88), 0.2, 0.0),
         "rear": mat("mat_rear", (0.55, 0.1, 0.1), 0.35, 0.0),
         "al": mat("mat_al", (0.72, 0.73, 0.74), 0.35, 0.8),

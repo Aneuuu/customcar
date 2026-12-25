@@ -37,6 +37,8 @@ func _run_all() -> void:
 		await _steer_keys()
 	if only.is_empty() or only.has("MAP"):
 		await _map_checks()
+	if only.is_empty() or only.has("CAM"):
+		await _cam_checks()
 
 
 func _ok(id: String, ok: bool, detail: String) -> void:
@@ -927,4 +929,269 @@ func _map_spawn_one(xf: Transform3D, want: StringName) -> Dictionary:
 	veh.queue_free()
 	await get_tree().physics_frame
 	return {"ok": one, "d": d}
+
+
+func _cam_checks() -> void:
+	for pid in ["pf_rwd_coupe", "pf_fwd_hatch", "pf_awd_hatch"]:
+		await _cam_pos_roll(pid)
+		await _view_one(pid)
+	await _cam_keep()
+	await _steer_visual()
+	await _view_hood()
+
+
+func _attach_asm(veh: VehicleController) -> CarAssembly:
+	var a := CarAssembly.new()
+	veh.add_child(a)
+	a.setup(veh.spec)
+	return a
+
+
+func _cam_pos_roll(pid: String) -> void:
+	var veh := await _spawn_stock(pid)
+	var asm := _attach_asm(veh)
+	var cam := DrivingCamera.new()
+	cam.vehicle = veh
+	cam.assembly = asm
+	world.add_child(cam)
+	cam.set_mode(DrivingCamera.MODE_DRIVER)
+	veh.reset_physics_interpolation()
+	await get_tree().process_frame
+	cam._process(0.016)
+	var node := asm.driver_camera_node()
+	var pos_ok := false
+	var pos_d := 1.0
+	if node and cam.hood:
+		pos_d = cam.hood.global_position.distance_to(node.global_position)
+		pos_ok = pos_d <= 0.005
+	_ok("CAM-pos-%s" % pid, pos_ok, "d=%.4f" % pos_d)
+	veh.rotation_degrees = Vector3(3.0, 0.0, 5.0)
+	veh.reset_physics_interpolation()
+	await get_tree().process_frame
+	cam._process(0.016)
+	var want := cam.driver_xform()
+	var ang := 999.0
+	if cam.hood:
+		var q1 := cam.hood.global_transform.basis.get_rotation_quaternion()
+		var q2 := want.basis.get_rotation_quaternion()
+		ang = rad_to_deg(q1.angle_to(q2))
+	_ok("CAM-roll-%s" % pid, ang <= 0.1, "err=%.4fdeg" % ang)
+	cam.queue_free()
+	veh.queue_free()
+	await get_tree().physics_frame
+
+
+func _drive_cam(d: Node) -> DrivingCamera:
+	return d.get("cam") as DrivingCamera
+
+
+func _cam_keep() -> void:
+	BuildState.camera_mode = "driver"
+	BuildState.compare = PartDatabase.stock_build("pf_fwd_hatch")
+	var d: Node = preload("res://scenes/maps/drive_world.tscn").instantiate()
+	world.add_child(d)
+	d.call("start", "map_corner")
+	await get_tree().process_frame
+	var c := _drive_cam(d)
+	var ok: bool = c != null and c.mode == DrivingCamera.MODE_DRIVER
+	d.call("_swap")
+	await get_tree().process_frame
+	c = _drive_cam(d)
+	ok = ok and c != null and c.mode == DrivingCamera.MODE_DRIVER
+	d.call("_reset_car")
+	await get_tree().process_frame
+	c = _drive_cam(d)
+	ok = ok and c != null and c.mode == DrivingCamera.MODE_DRIVER
+	d.set("map_id", "map_straight")
+	var old_map: Node = d.get("map_node") as Node
+	if old_map:
+		old_map.queue_free()
+	d.call("_load_map")
+	d.call("_spawn_vehicle", d.get("spec"))
+	await get_tree().process_frame
+	c = _drive_cam(d)
+	ok = ok and c != null and c.mode == DrivingCamera.MODE_DRIVER
+	_ok("CAM-keep", ok, "mode=%s" % (str(c.mode) if c else "none"))
+	d.queue_free()
+	await get_tree().physics_frame
+
+
+func _steer_visual() -> void:
+	var veh := await _spawn_stock("pf_rwd_coupe")
+	var asm := _attach_asm(veh)
+	await get_tree().process_frame
+	var mark: Node3D = asm.find_child("vis_steer_mark", true, false)
+	if mark == null:
+		_ok("STEER-visual", false, "missing vis_steer_mark")
+		veh.queue_free()
+		return
+	var x0 := mark.global_position.x
+	Input.action_press("steer_right")
+	await _wait(0.8)
+	asm.sync_from_vehicle(veh, 0.016)
+	var xr := mark.global_position.x
+	Input.action_release("steer_right")
+	Input.action_press("steer_left")
+	await _wait(1.2)
+	asm.sync_from_vehicle(veh, 0.016)
+	var xl := mark.global_position.x
+	Input.action_release("steer_left")
+	var ok := xr > x0 + 0.02 and xl < x0 - 0.02
+	_ok("STEER-visual", ok, "x0=%.3f xr=%.3f xl=%.3f" % [x0, xr, xl])
+	veh.queue_free()
+	await get_tree().physics_frame
+
+
+func _view_one(pid: String) -> void:
+	var veh := await _spawn_stock(pid)
+	var asm := _attach_asm(veh)
+	await get_tree().process_frame
+	var node := asm.driver_camera_node()
+	if node == null:
+		_ok("VIEW-road-%s" % pid, false, "no cam_driver")
+		_ok("VIEW-clear-%s" % pid, false, "no cam_driver")
+		veh.queue_free()
+		return
+	var eye: Vector3 = node.global_position
+	var far_ok := true
+	var worst := 0.0
+	var yaw := -10.0
+	while yaw <= 20.0001:
+		var pitch := _first_block_pitch(eye, deg_to_rad(yaw), asm)
+		var dist := 1.0e9
+		if pitch > 0.001:
+			dist = eye.y / tan(pitch)
+		if dist > 8.0:
+			far_ok = false
+		worst = maxf(worst, dist)
+		yaw += 5.0
+	# +40° is toward the passenger / hood; −10° toward the near A-pillar.
+	yaw = -10.0
+	var far40 := true
+	var w40 := 0.0
+	while yaw <= 40.0001:
+		var pitch40 := _first_block_pitch(eye, deg_to_rad(yaw), asm)
+		var dist40 := 1.0e9
+		if pitch40 > 0.001:
+			dist40 = eye.y / tan(pitch40)
+		if dist40 > 9.0:
+			far40 = false
+		w40 = maxf(w40, dist40)
+		yaw += 10.0
+	_ok("VIEW-road-%s" % pid, far_ok and far40, "d20=%.2f d40=%.2f" % [worst, w40])
+	var up_hit := false
+	var py := 0.0
+	while py <= 20.0001:
+		var dir := Vector3(0.0, sin(deg_to_rad(py)), -cos(deg_to_rad(py)))
+		var hit := _mesh_ray(eye, dir, asm, true)
+		if hit < 40.0:
+			up_hit = true
+			break
+		py += 4.0
+	var near_v := _nearest_vertex(eye, asm)
+	_ok("VIEW-clear-%s" % pid, (not up_hit) and near_v >= 0.25, "up_hit=%s near=%.3f" % [up_hit, near_v])
+	veh.queue_free()
+	await get_tree().physics_frame
+
+
+func _view_hood() -> void:
+	var ok := true
+	var detail := PackedStringArray()
+	for pid in ["pf_rwd_coupe", "pf_fwd_hatch", "pf_awd_hatch"]:
+		for eid in ["en_na20", "en_na24", "en_t16"]:
+			var b: Dictionary = PartDatabase.stock_build(pid)
+			b["engine"] = eid
+			var spec := VehicleSpec.from_build(PartDatabase, b)
+			var veh := VehicleController.new()
+			veh.configure(spec)
+			world.add_child(veh)
+			var asm := _attach_asm(veh)
+			await get_tree().process_frame
+			var eng: Node3D = asm.find_child("mount_engine", true, false)
+			var top := -1.0e9
+			var xz := Vector3.ZERO
+			if eng:
+				xz = Vector3(eng.global_position.x, 0.0, eng.global_position.z)
+				top = _aabb_max_y(eng)
+			var hood_y := _mesh_ray(Vector3(xz.x, 3.0, xz.z), Vector3(0, -1, 0), asm, true)
+			var hy := 3.0 - hood_y if hood_y < 40.0 else -1.0
+			var gap := hy - top
+			var one := gap >= 0.01
+			ok = ok and one
+			detail.append("%s/%s gap=%.3f" % [pid, eid, gap])
+			veh.queue_free()
+			await get_tree().physics_frame
+	_ok("VIEW-hood", ok, " ".join(detail))
+
+
+func _first_block_pitch(eye: Vector3, yaw: float, root: Node) -> float:
+	var lo := 0.0
+	var hi := deg_to_rad(70.0)
+	for _i in 16:
+		var mid := (lo + hi) * 0.5
+		var fwd := Vector3(sin(yaw), 0.0, -cos(yaw))
+		var dir := (fwd * cos(mid) + Vector3.DOWN * sin(mid)).normalized()
+		var dist := _mesh_ray(eye, dir, root, true)
+		if dist < 40.0:
+			hi = mid
+		else:
+			lo = mid
+	return hi
+
+
+func _mesh_ray(from: Vector3, dir: Vector3, root: Node, skip_glass: bool) -> float:
+	var best := 1.0e9
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if skip_glass and str(mi.name).begins_with("vis_glass"):
+			continue
+		if mi.mesh == null:
+			continue
+		var xf := mi.global_transform
+		var faces := mi.mesh.get_faces()
+		var i := 0
+		while i + 2 < faces.size():
+			var a: Vector3 = xf * faces[i]
+			var b: Vector3 = xf * faces[i + 1]
+			var c: Vector3 = xf * faces[i + 2]
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
+			if hit is Vector3:
+				var d := from.distance_to(hit)
+				if d < best:
+					best = d
+			i += 3
+	return best
+
+
+func _nearest_vertex(eye: Vector3, root: Node) -> float:
+	var best := 1.0e9
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := mi.global_transform
+		var arr := mi.mesh.surface_get_arrays(0)
+		if arr.is_empty():
+			continue
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			best = minf(best, eye.distance_to(xf * v))
+	return best
+
+
+func _aabb_max_y(n: Node) -> float:
+	var top := -1.0e9
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bb := mi.global_transform * mi.get_aabb()
+		top = maxf(top, bb.end.y)
+	if n is MeshInstance3D:
+		var self_mi := n as MeshInstance3D
+		if self_mi.mesh:
+			var sbb := self_mi.global_transform * self_mi.get_aabb()
+			top = maxf(top, sbb.end.y)
+	return top
+
 

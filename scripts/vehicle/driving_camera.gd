@@ -2,9 +2,11 @@ class_name DrivingCamera
 extends Node3D
 
 const MODE_CHASE := 0
+const MODE_DRIVER := 1
 const MODE_HOOD := 1
 const CHASE_BACK := 5.5
 const CHASE_UP := 1.8
+const DRIVER_PITCH := deg_to_rad(-4.0)
 
 var mode: int = MODE_CHASE
 var vehicle: VehicleController
@@ -32,21 +34,41 @@ func _ready() -> void:
 
 func set_mode(m: int) -> void:
 	mode = m
-	var use_hood := mode == MODE_HOOD
+	var use_driver := mode == MODE_DRIVER
 	if hood:
-		hood.current = use_hood
+		hood.current = use_driver
 	if chase:
-		chase.current = not use_hood
-	BuildState.camera_mode = "driver" if use_hood else "chase"
+		chase.current = not use_driver
+	BuildState.camera_mode = "driver" if use_driver else "chase"
 	BuildState.save()
 
 
 func toggle() -> void:
-	set_mode(MODE_HOOD if mode == MODE_CHASE else MODE_CHASE)
+	set_mode(MODE_DRIVER if mode == MODE_CHASE else MODE_CHASE)
 
 
 func snap() -> void:
 	snap_next = true
+
+
+func apply_saved_mode() -> void:
+	set_mode(MODE_DRIVER if BuildState.camera_mode == "driver" else MODE_CHASE)
+
+
+func _driver_extra() -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(DRIVER_PITCH, 0.0, 0.0)), Vector3.ZERO)
+
+
+func driver_xform() -> Transform3D:
+	var extra := _driver_extra()
+	if assembly:
+		var n := assembly.driver_camera_node()
+		if n:
+			return n.get_global_transform_interpolated() * extra
+	if vehicle:
+		var xf := vehicle.get_global_transform_interpolated()
+		return xf * Transform3D(Basis.IDENTITY, Vector3(-0.36, 0.77, 0.10)) * extra
+	return extra
 
 
 func _process(dt: float) -> void:
@@ -70,11 +92,7 @@ func _process(dt: float) -> void:
 			chase.look_at(look_at_pt, Vector3.UP)
 		chase.fov = lerpf(65.0, 78.0, clampf(speed / 200.0, 0.0, 1.0))
 	else:
-		# cam_driver sits inside the opaque cabin boxes; sit just ahead of the windscreen so the road is visible.
-		hood.global_position = xf.origin + xf.basis * Vector3(-0.32, 0.88, -0.9)
-		var ahead := xf.origin - xf.basis.z * 12.0 + Vector3.UP * 0.25
-		if hood.global_position.distance_to(ahead) > 0.01:
-			hood.look_at(ahead, Vector3.UP)
+		hood.global_transform = driver_xform()
 		hood.fov = 70.0
 		hood.near = 0.05
 

@@ -108,8 +108,9 @@ func sync_from_vehicle(veh: VehicleController, dt: float) -> void:
 			var L0 := spec.L0_at(i)
 			var s := clampf(1.0 - x / maxf(L0, 0.05), 0.35, 1.15)
 			_coils[i].scale.y = s
-	if _steering:
-		_steering.rotation.z = -veh.steer_s * 1.4
+	if _steering and spec.steer_max > 1e-4:
+		var avg := (veh.steer_angle[0] + veh.steer_angle[1]) * 0.5
+		_steering.rotation.z = -(avg / spec.steer_max) * PI * 0.5
 
 
 func driver_camera_node() -> Node3D:

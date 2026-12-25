@@ -28,8 +28,6 @@ func start(p_map: String) -> void:
 	add_child(session)
 	session.setup(map_id, vehicle, map_node, BuildState.current, BuildState.compare)
 	_make_hud()
-	if BuildState.camera_mode == "driver":
-		cam.set_mode(DrivingCamera.MODE_HOOD)
 
 
 func _load_map() -> void:
@@ -63,6 +61,7 @@ func _spawn_vehicle(p_spec: VehicleSpec) -> void:
 	cam.vehicle = vehicle
 	cam.assembly = assembly
 	add_child(cam)
+	cam.apply_saved_mode()
 	cam.snap()
 
 
