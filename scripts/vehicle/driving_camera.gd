@@ -70,8 +70,8 @@ func _process(dt: float) -> void:
 			chase.look_at(look_at_pt, Vector3.UP)
 		chase.fov = lerpf(65.0, 78.0, clampf(speed / 200.0, 0.0, 1.0))
 	else:
-		# cam_driver sits inside the opaque cabin boxes; sit above the cowl so the road is visible.
-		hood.global_position = xf.origin + xf.basis * Vector3(-0.18, 1.05, 0.55)
+		# cam_driver sits inside the opaque cabin boxes; sit just ahead of the windscreen so the road is visible.
+		hood.global_position = xf.origin + xf.basis * Vector3(-0.32, 0.88, -0.9)
 		var ahead := xf.origin - xf.basis.z * 12.0 + Vector3.UP * 0.25
 		if hood.global_position.distance_to(ahead) > 0.01:
 			hood.look_at(ahead, Vector3.UP)

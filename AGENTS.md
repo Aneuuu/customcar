@@ -74,29 +74,22 @@ Playable skeleton is in the repo:
 
 ## What is verified
 
-Full acceptance after the A16 rewrite (`godot --headless --fixed-fps 120 --path . res://tests/acceptance.tscn`):
+See PR #2 for the latest numbers. Earlier claims of "37 passed" and A16 `81.48 / 70.85` are **void**: the autopilot cross-track term had the wrong sign (it pushed the car away from the line), A18 did not check size or triangles, and A20 counted a skip as a pass.
 
-```text
-ACCEPTANCE passed=37 failed=0
-PASS A16  stock=81.48 full=70.85
-PASS A11-rwd  vmax=224.5
-PASS A11-awd  vmax=229.5
-PASS A17  40 stock=2.26 track=1.52 | 74 stock=2.26 track=4.02
-PASS A20  skipped (no --denylist)
-```
-
-A1–A19 pass. A20 skips without `--denylist`. Ratio ≈ 13% (need ≥5%). Prototype laps were 59.8 / 54.6 s; this AI is slower in absolute time because it brakes early. Do not re-introduce `pow(mu/1.10, …)`.
-
-Headed screenshots (`DISPLAY=:1`, `res://tests/screenshot.tscn`, OpenGL Compatibility / llvmpipe): garage Chinese UI + car, chase behind the car on the straight, hood-over-cowl looking down the road. PNGs in Godot `user://shots/` (app userdata `改装试驾`). Garage went black until extra cameras were forced off and `Camera3D.make_current()` ran. Closed-room + shadow maps also blacked out llvmpipe; garage sun has `shadow_enabled = false`.
+- Steering convention: `steer > 0` is a **right** turn everywhere. `TrackGeometry.sample_at().right` actually points **left** of travel, so autopilot `cte > 0` means left of centre.
+- `STEER-*` checks press the real input actions. A/D were swapped before this fix.
+- A18 now checks hub mounts on 3 platforms, shell size within 2% and triangle budgets. Only hub mounts are checked, not strut/engine/aero mounts.
+- A20 runs `scan_glb.py` with `-- --denylist FILE`; without it prints SKIP. No real brand list has been run.
+- Subset: `godot --headless --fixed-fps 120 --path . res://tests/acceptance.tscn -- --only A16,A18,STEER`
 
 ## What remains
 
-1. **Manual M1–M10** (`docs/design.md` §12.2): orbit, slot install, three maps, `C` camera, HUD, `B` A/B, save. Not click-tested.
-2. Garage UI layout: left slots / center car / right specs / bottom cards. Top-bar buttons still sit over the spec panel; tighten if doing M1.
-3. First-person is a cowl camera, not `cam_driver` inside the cabin (cabin boxes are opaque).
-4. Chase cam sits high; looks down at the roof more than a typical chase.
-5. A20 with a real denylist. M10 FPS on a discrete GPU.
-6. **PR** https://github.com/Aneuuu/customcar/pull/2 — stacked on #1. **Do not merge** unless the user asks.
+1. Re-run the full suite on the final commit and confirm A16 (see PR #2 for its status).
+2. First person is a camera ahead of the windscreen, **not** design `cam_driver` with dash, wheel and A-pillars. The shell is solid boxes; it needs a hollow cabin. M4 is not met.
+3. A8 downforce is checked by formula, not by summing wheel loads at 160 km/h as the design asks.
+4. Manual M1-M10 not done. M10 needs a real GPU.
+5. Straight map sky is flat brown and lighting is overexposed; compare all three maps for M3.
+6. PR https://github.com/Aneuuu/customcar/pull/2 is stacked on #1. **Do not merge.**
 
 ## A16 working notes
 

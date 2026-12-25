@@ -174,16 +174,14 @@ func _tint(n: Node, a: float) -> void:
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		if str(mi.name).begins_with("vis_shell") or str(mi.name).begins_with("vis_glass"):
-			var mat := mi.material_override as StandardMaterial3D
-			if mat == null and mi.mesh and mi.mesh.get_surface_count() > 0:
-				mat = StandardMaterial3D.new()
-				mat.albedo_color = Color(0.7, 0.72, 0.75, a)
+			# Opaque means the authored GLB material; the override exists only for the cutaway view.
+			mi.material_override = null
+			var src := mi.get_active_material(0) as BaseMaterial3D
+			if a < 0.99 and src:
+				var mat := src.duplicate() as BaseMaterial3D
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color.a = minf(mat.albedo_color.a, a)
 				mi.material_override = mat
-			if mat:
-				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if a < 0.99 else BaseMaterial3D.TRANSPARENCY_DISABLED
-				var c := mat.albedo_color
-				c.a = a
-				mat.albedo_color = c
 	for c in n.get_children():
 		_tint(c, a)
 
