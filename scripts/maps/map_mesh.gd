@@ -102,6 +102,26 @@ static func ring_strip(center: Vector3, r_in: float, r_out: float, y: float, seg
 	return st.commit()
 
 
+static func strip_along(center: TrackGeometry, offset: float, width: float, y: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := center.points.size()
+	for i in range(n - 1):
+		var a: Vector3 = center.points[i]
+		var b: Vector3 = center.points[i + 1]
+		var fwd := (b - a)
+		if fwd.length() < 1e-5:
+			continue
+		fwd = fwd.normalized()
+		var left := Vector3.UP.cross(fwd).normalized()
+		var a0 := Vector3(a.x, y, a.z) + left * (offset - width * 0.5)
+		var a1 := Vector3(a.x, y, a.z) + left * (offset + width * 0.5)
+		var b0 := Vector3(b.x, y, b.z) + left * (offset - width * 0.5)
+		var b1 := Vector3(b.x, y, b.z) + left * (offset + width * 0.5)
+		_quad(st, a0, a1, b1, b0, Vector3.UP)
+	return st.commit()
+
+
 static func make_visual(mesh: Mesh, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

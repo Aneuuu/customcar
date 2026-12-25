@@ -575,7 +575,7 @@ def build_item(item, platforms, mats):
     elif kind == "shell":
         spec = platforms[item["platform"]]["spec"]
         colors = {
-            "sh_fwd_hatch": (0.36, 0.38, 0.40),
+            "sh_fwd_hatch": (0.26, 0.28, 0.30),
             "sh_rwd_coupe": (0.22, 0.24, 0.28),
             "sh_awd_hatch": (0.40, 0.36, 0.32),
         }

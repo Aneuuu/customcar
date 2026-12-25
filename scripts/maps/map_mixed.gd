@@ -8,11 +8,10 @@ func _ready() -> void:
 	map_id = "map_mixed"
 	display_name = "混合路面场"
 	add_to_group("test_map")
-	_make_env(Color(0.42, 0.4, 0.36), 1.1, Vector3(-40, 20, 10), Color(0.5, 0.48, 0.42))
-	var dirt_m := MapMesh.solid(Color(0.36, 0.28, 0.18), 0.95)
-	var asp := MapMesh.solid(Color(0.17, 0.17, 0.19), 0.88)
-	var grav := MapMesh.solid(Color(0.45, 0.42, 0.36), 0.92)
-	# Four collision slabs, top y = 0, with a hole at the bump strip.
+	_make_look("quarry")
+	var dirt_m := MapMesh.solid(Color(0.42, 0.32, 0.18), 0.95)
+	var asp := MapMesh.solid(Color(0.14, 0.14, 0.16), 0.88)
+	var grav := MapMesh.solid(Color(0.52, 0.48, 0.40), 0.92)
 	_static_box(Vector3(110, 0.2, 740), Vector3(-25, -0.1, -250), dirt_m, "dirt_w")
 	_static_box(Vector3(50, 0.2, 740), Vector3(65, -0.1, -250), dirt_m, "dirt_e")
 	_static_box(Vector3(10, 0.2, 120), Vector3(35, -0.1, 60), dirt_m, "dirt_n")
@@ -29,6 +28,23 @@ func _ready() -> void:
 	var bump_body := MapMesh.make_body(bump, dirt_m)
 	bump_body.name = "bumps"
 	add_child(bump_body)
+	_prop("res://assets/models/props/cone.glb", Vector3(-12, 0, 8))
+	_prop("res://assets/models/props/cone.glb", Vector3(-2, 0, 8))
+	_prop("res://assets/models/props/cone.glb", Vector3(2, 0, 8))
+	_prop("res://assets/models/props/cone.glb", Vector3(12, 0, 8))
+	_prop("res://assets/models/props/cone.glb", Vector3(-2, 0, -520))
+	_prop("res://assets/models/props/cone.glb", Vector3(2, 0, -520))
+	var bz := -8.0
+	while bz > -120.0:
+		_prop("res://assets/models/props/cone.glb", Vector3(28.5, 0, bz))
+		_prop("res://assets/models/props/cone.glb", Vector3(41.5, 0, bz))
+		bz -= 8.0
+	var rock := MapMesh.solid(Color(0.38, 0.34, 0.30), 0.9)
+	_visual_box(Vector3(18, 14, 80), Vector3(-95, 7.0, -200), rock, "wall_a")
+	_visual_box(Vector3(22, 20, 90), Vector3(110, 10.0, -280), rock, "wall_b")
+	_visual_box(Vector3(30, 16, 70), Vector3(-90, 8.0, -600), rock, "wall_c")
+	_visual_box(Vector3(14, 6, 18), Vector3(55, 3.0, -80), rock, "pile_a")
+	_visual_box(Vector3(16, 7, 20), Vector3(-50, 3.5, -80), rock, "pile_b")
 	spawn_xform = Transform3D(Basis.IDENTITY, Vector3(-7, 0.33, 6))
 
 

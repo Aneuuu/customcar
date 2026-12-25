@@ -39,6 +39,8 @@ func _run_all() -> void:
 		await _map_checks()
 	if only.is_empty() or only.has("CAM"):
 		await _cam_checks()
+	if only.is_empty() or only.has("LOOK"):
+		await _look_checks()
 
 
 func _ok(id: String, ok: bool, detail: String) -> void:
@@ -1193,5 +1195,150 @@ func _aabb_max_y(n: Node) -> float:
 			var sbb := self_mi.global_transform * self_mi.get_aabb()
 			top = maxf(top, sbb.end.y)
 	return top
+
+
+func _look_checks() -> void:
+	print("LOOK start")
+	BuildState.reset_default()
+	var sky_pts: Array[Vector3i] = []
+	var maps := ["map_straight", "map_corner", "map_mixed"]
+	var got_img := false
+	for mid in maps:
+		var chase := await _capture_drive(mid, DrivingCamera.MODE_CHASE, "pf_rwd_coupe")
+		if chase == null:
+			print("SKIP LOOK  no framebuffer (headless)")
+			return
+		got_img = true
+		var a := _px255(chase, 0.6, 0.14)
+		var b := _px255(chase, 0.6, 0.445)
+		sky_pts.append(a)
+		var grad := maxi(absi(a.x - b.x), maxi(absi(a.y - b.y), absi(a.z - b.z)))
+		_ok("LOOK-sky-%s" % mid, grad >= 40, "grad=%d a=%s b=%s" % [grad, str(a), str(b)])
+		var paint := _px255(chase, 0.5, 0.70)
+		var pmax := maxi(paint.x, maxi(paint.y, paint.z))
+		_ok("LOOK-paint-%s" % mid, pmax <= 225, "max=%d %s" % [pmax, str(paint)])
+		var road := _near_road(chase, 0.5, 0.52)
+		var rok := road.x >= 40 and road.x <= 130 and road.y >= 40 and road.y <= 130 and road.z >= 40 and road.z <= 130
+		_ok("LOOK-road-%s" % mid, rok, "%s" % str(road))
+		if mid == "map_corner":
+			var g := _px255(chase, 0.1, 0.56)
+			_ok("LOOK-grass", g.y <= 190, "G=%d %s" % [g.y, str(g)])
+		if mid == "map_straight":
+			var lc := _line_contrast(chase)
+			_ok("LOOK-line", lc >= 60, "contrast=%d" % lc)
+	if not got_img:
+		return
+	for pid in ["pf_rwd_coupe", "pf_fwd_hatch", "pf_awd_hatch"]:
+		var driver := await _capture_drive("map_corner", DrivingCamera.MODE_DRIVER, pid)
+		if driver == null:
+			_ok("LOOK-hood-%s" % pid, false, "no image")
+			continue
+		var hood := _max_region(driver, 0.30, 0.54, 0.70, 0.70)
+		_ok("LOOK-hood-%s" % pid, hood <= 235, "max=%d" % hood)
+	if sky_pts.size() == 3:
+		var d01 := _rgb_dist(sky_pts[0], sky_pts[1])
+		var d02 := _rgb_dist(sky_pts[0], sky_pts[2])
+		var d12 := _rgb_dist(sky_pts[1], sky_pts[2])
+		_ok("LOOK-sky-diff", d01 >= 60 and d02 >= 60 and d12 >= 60, "d=%d,%d,%d" % [d01, d02, d12])
+
+
+func _line_contrast(img: Image) -> int:
+	var best := 0
+	for vv: float in [0.48, 0.52, 0.56, 0.60, 0.64]:
+		var u := 0.02
+		while u <= 0.48:
+			var line := _px255(img, u, vv)
+			var adj := _px255(img, u + 0.025, vv)
+			var lum_l := (line.x + line.y + line.z) / 3
+			var lum_a := (adj.x + adj.y + adj.z) / 3
+			best = maxi(best, absi(lum_l - lum_a))
+			u += 0.01
+	return best
+
+
+func _capture_drive(map_id: String, mode: int, pid: String) -> Image:
+	print("LOOK capture ", map_id, " ", mode, " ", pid)
+	var packed := load("res://scenes/maps/%s.tscn" % map_id)
+	var mapn: Node3D = packed.instantiate()
+	world.add_child(mapn)
+	var spec := VehicleSpec.from_build(PartDatabase, PartDatabase.stock_build(pid))
+	var asm := CarAssembly.new()
+	world.add_child(asm)
+	asm.setup(spec)
+	var xf: Transform3D = mapn.spawn_transform()
+	xf.origin.y = spec.wheel_radius
+	asm.global_transform = xf
+	var cam := Camera3D.new()
+	world.add_child(cam)
+	cam.fov = 70.0 if mode == DrivingCamera.MODE_DRIVER else 65.0
+	cam.near = 0.05
+	if mode == DrivingCamera.MODE_DRIVER:
+		var n := asm.driver_camera_node()
+		if n:
+			cam.global_transform = n.global_transform * Transform3D(Basis.from_euler(Vector3(DrivingCamera.DRIVER_PITCH, 0.0, 0.0)), Vector3.ZERO)
+		else:
+			cam.global_transform = xf * Transform3D(Basis.IDENTITY, Vector3(-0.36, 0.77, 0.10))
+	else:
+		cam.global_position = xf.origin + xf.basis.z * 5.5 + Vector3.UP * 1.8
+		var look := xf.origin + Vector3.UP * 1.1 - xf.basis.z * 4.0
+		cam.look_at(look, Vector3.UP)
+	cam.make_current()
+	get_viewport().size = Vector2i(1920, 1080)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	RenderingServer.force_draw(true)
+	await get_tree().process_frame
+	var tex := get_viewport().get_texture()
+	var img: Image = null
+	if tex:
+		img = tex.get_image()
+	if img:
+		print("LOOK size ", img.get_width(), "x", img.get_height())
+	else:
+		print("LOOK no image")
+	mapn.queue_free()
+	asm.queue_free()
+	cam.queue_free()
+	await get_tree().process_frame
+	return img
+
+
+func _px255(img: Image, u: float, v: float) -> Vector3i:
+	var x := clampi(int(u * float(img.get_width())), 0, img.get_width() - 1)
+	var y := clampi(int(v * float(img.get_height())), 0, img.get_height() - 1)
+	var c := img.get_pixel(x, y)
+	return Vector3i(int(c.r * 255.0), int(c.g * 255.0), int(c.b * 255.0))
+
+
+func _near_road(img: Image, u: float, v: float) -> Vector3i:
+	var best := _px255(img, u, v)
+	for du: float in [-0.04, 0.0, 0.04]:
+		for dv: float in [-0.03, 0.0, 0.03]:
+			var p := _px255(img, u + du, v + dv)
+			var ok := p.x >= 40 and p.x <= 130 and p.y >= 40 and p.y <= 130 and p.z >= 40 and p.z <= 130
+			if ok:
+				return p
+	return best
+
+
+func _max_region(img: Image, u0: float, v0: float, u1: float, v1: float) -> int:
+	var m := 0
+	var u := u0
+	while u <= u1:
+		var v := v0
+		while v <= v1:
+			var p := _px255(img, u, v)
+			m = maxi(m, maxi(p.x, maxi(p.y, p.z)))
+			v += 0.02
+		u += 0.02
+	return m
+
+
+func _rgb_dist(a: Vector3i, b: Vector3i) -> int:
+	var dx := a.x - b.x
+	var dy := a.y - b.y
+	var dz := a.z - b.z
+	return int(sqrt(float(dx * dx + dy * dy + dz * dz)))
+
 
 
