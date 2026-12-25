@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://mapmix001"]
+
+[ext_resource type="Script" path="res://scripts/maps/map_mixed.gd" id="1"]
+
+[node name="MapMixed" type="Node3D"]
+script = ExtResource("1")

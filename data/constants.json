@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "air_density": {
+    "v": 1.225,
+    "q": "tuned",
+    "src": null
+  },
+  "gravity": {
+    "v": 9.81,
+    "q": "tuned",
+    "src": null
+  },
+  "driver_mass_kg": {
+    "v": 75.0,
+    "q": "tuned",
+    "src": null
+  },
+  "driver_half_mass_kg": {
+    "v": 37.5,
+    "q": "tuned",
+    "src": null
+  },
+  "rim_mass_kg": {
+    "v": 9.0,
+    "q": "unverified",
+    "src": null
+  },
+  "strut_height_m": {
+    "v": 0.3,
+    "q": "tuned",
+    "src": null
+  },
+  "bump_stop_n_m": {
+    "v": 150000.0,
+    "q": "tuned",
+    "src": null
+  },
+  "load_sensitivity_ref_n": {
+    "v": 3500.0,
+    "q": "tuned",
+    "src": null
+  },
+  "drivetrain_efficiency": {
+    "v": 0.9,
+    "q": "unverified",
+    "src": null
+  },
+  "shift_time_s": {
+    "v": 0.25,
+    "q": "tuned",
+    "src": null
+  },
+  "wheel_inertia_factor": {
+    "v": 0.75,
+    "q": "unverified",
+    "src": null
+  },
+  "brake_torque_front_nm": {
+    "v": 2600.0,
+    "q": "tuned",
+    "src": null
+  },
+  "brake_torque_rear_nm": {
+    "v": 1300.0,
+    "q": "tuned",
+    "src": null
+  },
+  "handbrake_torque_nm": {
+    "v": 2500.0,
+    "q": "tuned",
+    "src": null
+  },
+  "frontal_area_factor": {
+    "v": 0.85,
+    "q": "unverified",
+    "src": null
+  },
+  "collision_clearance_m": {
+    "v": 0.12,
+    "q": "tuned",
+    "src": null
+  }
+}

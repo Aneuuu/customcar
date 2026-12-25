@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "tr_na20_6",
+  "gears": {
+    "v": [
+      3.643,
+      2.08,
+      1.361,
+      1.024,
+      0.83,
+      0.686
+    ],
+    "q": "official",
+    "src": "SRC-F-OFF"
+  },
+  "reverse": {
+    "v": 3.673,
+    "q": "official",
+    "src": "SRC-F-OFF"
+  },
+  "final_drive": {
+    "v": [
+      4.105,
+      4.105,
+      4.105,
+      4.105,
+      4.105,
+      4.105
+    ],
+    "q": "official",
+    "src": "SRC-F-OFF"
+  },
+  "final_drive_reverse": {
+    "v": 4.105,
+    "q": "official",
+    "src": "SRC-F-OFF"
+  }
+}

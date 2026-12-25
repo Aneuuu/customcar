@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "surfaces": {
+    "asphalt": {
+      "kp": 0.1,
+      "ap": 0.14,
+      "C": 1.35,
+      "rr_mult": 1.0,
+      "q": "tuned"
+    },
+    "gravel": {
+      "kp": 0.22,
+      "ap": 0.25,
+      "C": 1.15,
+      "rr_mult": 2.5,
+      "q": "tuned"
+    },
+    "dirt": {
+      "kp": 0.2,
+      "ap": 0.22,
+      "C": 1.2,
+      "rr_mult": 4.0,
+      "q": "tuned"
+    }
+  }
+}

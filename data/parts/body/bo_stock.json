@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "bo_stock",
+  "slot": "body",
+  "tier": 0,
+  "display_name": "原厂车身",
+  "model": "res://assets/models/body/bo_light_panel.glb",
+  "mount": "mount_shell",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_delta_kg": {
+      "v": 0.0,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "show_rear_seats": true,
+    "show_light_panel": false,
+    "show_aero": false
+  },
+  "effects": []
+}

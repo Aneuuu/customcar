@@ -1,0 +1,16 @@
+.godot/
+*.translation
+*.apk
+*.aab
+.DS_Store
+*.swp
+user://
+.import.bak
+*.crash.txt
+export_presets.cfg
+android/
+.mono/
+__pycache__/
+*.pyc
+*.blend1
+/tmp/

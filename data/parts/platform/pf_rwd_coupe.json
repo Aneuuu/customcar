@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "id": "pf_rwd_coupe",
+  "slot": "platform",
+  "tier": 0,
+  "display_name": "后驱双门 2.4",
+  "model": "res://assets/models/platform/pf_rwd_coupe.glb",
+  "mount": "",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_curb_kg": {
+      "v": 1285,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "front_axle_share": {
+      "v": 0.53,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "wheelbase_m": {
+      "v": 2.575,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "track_front_m": {
+      "v": 1.52,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "track_rear_m": {
+      "v": 1.55,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "length_m": {
+      "v": 4.265,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "width_m": {
+      "v": 1.775,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "height_m": {
+      "v": 1.31,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "cd": {
+      "v": 0.276,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "frontal_area_m2": {
+      "v": 1.98,
+      "q": "derived",
+      "src": "SRC-R-OFF"
+    },
+    "brake_disc_front_mm": {
+      "v": 294,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "brake_disc_rear_mm": {
+      "v": 290,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "turn_radius_m": {
+      "v": 5.4,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "steer_max_deg": {
+      "v": 32.9,
+      "q": "derived",
+      "src": "SRC-R-OFF"
+    },
+    "drive_front": {
+      "v": 0.0,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "drive_rear": {
+      "v": 1.0,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "com_height_m": {
+      "v": 0.46,
+      "q": "unverified",
+      "src": null
+    },
+    "arb_front_n_m": {
+      "v": 16000.0,
+      "q": "tuned",
+      "src": null
+    },
+    "arb_rear_n_m": {
+      "v": 7000.0,
+      "q": "tuned",
+      "src": null
+    },
+    "shell_model": "res://assets/models/shell/sh_rwd_coupe.glb",
+    "engine_local": {
+      "x": 0.0,
+      "y": 0.16,
+      "z": -1.15
+    },
+    "stock": {
+      "engine": "en_na24",
+      "tires": "ti_summer",
+      "suspension": "su_stock",
+      "body": "bo_stock"
+    }
+  },
+  "effects": []
+}

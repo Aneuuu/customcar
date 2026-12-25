@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "bo_light",
+  "slot": "body",
+  "tier": 1,
+  "display_name": "街道轻量化",
+  "model": "res://assets/models/body/bo_light_panel.glb",
+  "mount": "mount_shell",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_delta_kg": {
+      "v": -36.0,
+      "q": "third_party",
+      "src": "SRC-R-WEIGHT"
+    },
+    "show_rear_seats": false,
+    "show_light_panel": true,
+    "show_aero": false
+  },
+  "effects": [
+    {
+      "target": "mass.delta_kg",
+      "op": "add",
+      "v": -36.0,
+      "q": "third_party",
+      "src": "SRC-R-WEIGHT"
+    }
+  ]
+}

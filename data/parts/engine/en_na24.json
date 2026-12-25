@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "id": "en_na24",
+  "slot": "engine",
+  "tier": 0,
+  "display_name": "2.4 升自然吸气发动机",
+  "model": "res://assets/models/engine/en_na24.glb",
+  "mount": "mount_engine",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_kg": {
+      "v": 195,
+      "q": "unverified",
+      "src": null
+    },
+    "peak_power_kw": {
+      "v": 170.0,
+      "q": "official",
+      "src": "SRC-R-OFF",
+      "at_rpm": 7000
+    },
+    "peak_torque_nm": {
+      "v": 249.5,
+      "q": "official",
+      "src": "SRC-R-OFF",
+      "at_rpm": 3700
+    },
+    "torque_curve": {
+      "v": [
+        [
+          800,
+          150
+        ],
+        [
+          1500,
+          195
+        ],
+        [
+          2500,
+          230
+        ],
+        [
+          3200,
+          247
+        ],
+        [
+          3700,
+          249.5
+        ],
+        [
+          4500,
+          242
+        ],
+        [
+          5500,
+          243
+        ],
+        [
+          6300,
+          240
+        ],
+        [
+          7000,
+          231.9
+        ],
+        [
+          7500,
+          215
+        ]
+      ],
+      "q": "unverified",
+      "src": null
+    },
+    "redline_rpm": {
+      "v": 7500,
+      "q": "third_party",
+      "src": "SRC-R-TEST"
+    },
+    "inertia_kg_m2": {
+      "v": 0.16,
+      "q": "unverified",
+      "src": null
+    },
+    "idle_rpm": {
+      "v": 750,
+      "q": "tuned",
+      "src": null
+    },
+    "launch_rpm": {
+      "v": 4000,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_a_nm": {
+      "v": 16.0,
+      "q": "tuned",
+      "src": null
+    },
+    "drag_b_nm_per_rpm": {
+      "v": 0.005,
+      "q": "tuned",
+      "src": null
+    },
+    "speed_limit_kmh": {
+      "v": 225.0,
+      "q": "official",
+      "src": "SRC-R-OFF"
+    },
+    "transmission_ref": "tr_na24_6"
+  },
+  "effects": []
+}

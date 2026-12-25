@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "bo_aero",
+  "slot": "body",
+  "tier": 2,
+  "display_name": "赛道空力套件",
+  "model": "res://assets/models/body/bo_light_panel.glb",
+  "mount": "mount_shell",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_delta_kg": {
+      "v": -24.0,
+      "q": "unverified",
+      "src": null
+    },
+    "show_rear_seats": false,
+    "show_light_panel": true,
+    "show_aero": true,
+    "splitter_model": "res://assets/models/aero/aero_splitter.glb",
+    "wing_model": "res://assets/models/aero/aero_wing.glb"
+  },
+  "effects": [
+    {
+      "target": "mass.delta_kg",
+      "op": "add",
+      "v": -24.0,
+      "q": "unverified",
+      "src": null
+    },
+    {
+      "target": "aero.cd_a_m2",
+      "op": "add",
+      "v": 0.11,
+      "q": "derived",
+      "src": "SRC-R-AERO"
+    },
+    {
+      "target": "aero.cl_a_m2",
+      "op": "add",
+      "v": 0.82,
+      "q": "derived",
+      "src": "SRC-R-AERO"
+    },
+    {
+      "target": "aero.cl_front_share",
+      "op": "set",
+      "v": 0.42,
+      "q": "derived",
+      "src": "SRC-R-AERO"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "id": "su_stock",
+  "slot": "suspension",
+  "tier": 0,
+  "display_name": "原厂悬挂",
+  "model": "res://assets/models/suspension/su_stock.glb",
+  "mount": "mount_strut_fl",
+  "fits": [
+    "*"
+  ],
+  "requires": [],
+  "conflicts": [],
+  "spec": {
+    "mass_delta_kg": {
+      "v": 0.0,
+      "q": "unverified",
+      "src": null
+    },
+    "zeta_bump": {
+      "v": 0.25,
+      "q": "unverified",
+      "src": null
+    },
+    "zeta_rebound": {
+      "v": 0.4,
+      "q": "unverified",
+      "src": null
+    },
+    "drop_m": {
+      "v": 0.0,
+      "q": "tuned",
+      "src": null
+    },
+    "travel_remain_m": {
+      "v": 0.08,
+      "q": "unverified",
+      "src": null
+    },
+    "k_wheel_kn_m": {
+      "pf_fwd_hatch": {
+        "front": {
+          "v": 29.4,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 21.0,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      },
+      "pf_rwd_coupe": {
+        "front": {
+          "v": 25.2,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 23.7,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      },
+      "pf_awd_hatch": {
+        "front": {
+          "v": 32.2,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        },
+        "rear": {
+          "v": 23.7,
+          "q": "derived",
+          "src": "SRC-R-SPRING"
+        }
+      }
+    }
+  },
+  "effects": []
+}

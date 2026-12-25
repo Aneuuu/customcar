@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "maps": [
+    {
+      "id": "map_straight",
+      "display_name": "直线加速场",
+      "scene": "res://scenes/maps/map_straight.tscn",
+      "look": "黄昏机场",
+      "length_m": 3500,
+      "width_m": 16,
+      "timing_m": 3000,
+      "quarter_m": 402.34,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw_deg": 0
+      }
+    },
+    {
+      "id": "map_corner",
+      "display_name": "弯道测试场",
+      "scene": "res://scenes/maps/map_corner.tscn",
+      "look": "白天丘陵",
+      "width_m": 12,
+      "centerline_m": 1508,
+      "spawn": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "yaw_deg": 0
+      }
+    },
+    {
+      "id": "map_mixed",
+      "display_name": "混合路面场",
+      "scene": "res://scenes/maps/map_mixed.tscn",
+      "look": "采石场",
+      "spawn": {
+        "x": -7,
+        "y": 0,
+        "z": 8,
+        "yaw_deg": 0
+      },
+      "zones": [
+        {
+          "id": 1,
+          "name": "对比直道",
+          "spawn": {
+            "x": -7,
+            "z": 8
+          }
+        },
+        {
+          "id": 2,
+          "name": "定圆",
+          "spawn": {
+            "x": 0,
+            "z": -468
+          }
+        },
+        {
+          "id": 3,
+          "name": "颠簸道",
+          "spawn": {
+            "x": 35,
+            "z": 8
+          }
+        }
+      ]
+    }
+  ]
+}
