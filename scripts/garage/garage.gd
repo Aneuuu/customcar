@@ -26,13 +26,14 @@ func _build_world() -> void:
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.12, 0.13, 0.15)
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.55, 0.56, 0.6)
-	e.ambient_light_energy = 0.85
+	e.ambient_light_color = Color(0.62, 0.63, 0.66)
+	e.ambient_light_energy = 1.15
 	env.environment = e
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.light_energy = 1.3
-	sun.shadow_enabled = true
+	# Closed garage mesh + Compatibility/llvmpipe shadows paint the interior black.
+	sun.shadow_enabled = false
 	sun.rotation_degrees = Vector3(-42, 30, 0)
 	world.add_child(sun)
 	if ResourceLoader.exists("res://assets/models/props/garage_room.glb"):
@@ -47,6 +48,7 @@ func _build_world() -> void:
 	var cam := Camera3D.new()
 	cam.name = "Camera3D"
 	cam.fov = 50.0
+	cam.current = true
 	orbit.add_child(cam)
 	orbit.target = assembly
 	world.add_child(orbit)
@@ -54,6 +56,10 @@ func _build_world() -> void:
 	orbit.yaw = deg_to_rad(BuildState.garage_yaw)
 	orbit.pitch = deg_to_rad(BuildState.garage_pitch)
 	orbit.jump()
+	for other in world.find_children("*", "Camera3D", true, false):
+		if other != cam:
+			(other as Camera3D).current = false
+	cam.make_current()
 
 
 func _build_ui() -> void:

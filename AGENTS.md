@@ -74,30 +74,29 @@ Playable skeleton is in the repo:
 
 ## What is verified
 
-Last **full** acceptance (`godot --headless --fixed-fps 120 --path . res://tests/acceptance.tscn`) after A11/A17 fixes, **before** the latest A16-only autopilot tweaks:
-
-- **PASS** A1–A15, A17, A18, A19, A20 (A20 skipped without `--denylist`)
-- **A11** RWD 224.5 km/h, AWD 229.5 km/h (targets 225 / 230 ±2)
-- **A17** 40 km/h stock=2.26 track=1.52; 74 km/h stock=2.26 track=4.02
-- **FAIL A16** in that full run (laps −1/−1). Later `probe_a16` **does complete laps**.
-
-A16 probe after the curvature-feedforward / softer CTE / earlier-brake rewrite (`v_cap=34`, `a_brake=5.0*mu`, **no** extra mu exponent):
+Full acceptance after the A16 rewrite (`godot --headless --fixed-fps 120 --path . res://tests/acceptance.tscn`):
 
 ```text
-PROBE_A16 stock=81.48 full=70.85 ok=true
+ACCEPTANCE passed=37 failed=0
+PASS A16  stock=81.48 full=70.85
+PASS A11-rwd  vmax=224.5
+PASS A11-awd  vmax=229.5
+PASS A17  40 stock=2.26 track=1.52 | 74 stock=2.26 track=4.02
+PASS A20  skipped (no --denylist)
 ```
 
-Ratio ≈ 13% (need ≥5%). Prototype reference in `docs/design.md` is 59.8 vs 54.6 s; this AI is still slower in absolute time (stock ~81 s vs ~60 s) because it brakes early and the full car carries more speed through R35. **Re-run the full suite** (`res://tests/acceptance.tscn`) — the last full run was before this autopilot change. Do not re-introduce `pow(mu/1.10, …)` (it made the full car slower via CTE cuts).
+A1–A19 pass. A20 skips without `--denylist`. Ratio ≈ 13% (need ≥5%). Prototype laps were 59.8 / 54.6 s; this AI is slower in absolute time because it brakes early. Do not re-introduce `pow(mu/1.10, …)`.
 
-**Not verified:** in-game screenshots (garage + drive), manual M1–M10, A20 with a real denylist, play in a headed window.
+Headed screenshots (`DISPLAY=:1`, `res://tests/screenshot.tscn`, OpenGL Compatibility / llvmpipe): garage Chinese UI + car, chase behind the car on the straight, hood-over-cowl looking down the road. PNGs in Godot `user://shots/` (app userdata `改装试驾`). Garage went black until extra cameras were forced off and `Camera3D.make_current()` ran. Closed-room + shadow maps also blacked out llvmpipe; garage sun has `shadow_enabled = false`.
 
-## What is failing / remaining
+## What remains
 
-1. **Full A1–A20** after the A16 autopilot rewrite (probe passed; suite not re-run yet).
-2. Keep A16 on the 12 m asphalt. The old CTE cliff (`v_max=10` at |cte|>4) made the turbo crawl the R35; the current caps are 0.90× / 14 / 8 m/s. If a later driver is faster in absolute time, re-check the 5% ratio — do not add per-car hidden coefficients.
-3. **Screenshots** — `tests/screenshot.tscn`. `DISPLAY=:1` and `xvfb-run` exist on this VM. Copy PNGs out of `user://shots/` (Godot user dir) if the PR should show them; do not commit huge binaries without need.
-4. **Manual M1–M10** in `docs/design.md` §12.2 — garage orbit, slot install, three maps, camera, HUD Chinese, A/B, save.
-5. **PR** — open/update via `ManagePullRequest` on `cursor/car-mod-game-mvp-b0e8`, base `cursor/car-mod-game-design-989b`, `stack_on: 1`. Do not use `gh` to create the PR.
+1. **Manual M1–M10** (`docs/design.md` §12.2): orbit, slot install, three maps, `C` camera, HUD, `B` A/B, save. Not click-tested.
+2. Garage UI columns overlap the 3D car (spec panel / part cards sit on the model). Layout, not data.
+3. First-person is a cowl camera, not `cam_driver` inside the cabin (cabin boxes are opaque).
+4. Chase cam sits high; looks down at the roof more than a typical chase.
+5. A20 with a real denylist. M10 FPS on a discrete GPU.
+6. **PR** https://github.com/Aneuuu/customcar/pull/2 — stacked on #1. **Do not merge** unless the user asks.
 
 ## A16 working notes
 

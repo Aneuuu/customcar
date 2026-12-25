@@ -70,16 +70,11 @@ func _process(dt: float) -> void:
 			chase.look_at(look_at_pt, Vector3.UP)
 		chase.fov = lerpf(65.0, 78.0, clampf(speed / 200.0, 0.0, 1.0))
 	else:
-		var cam_n: Node3D = null
-		if assembly:
-			cam_n = assembly.driver_camera_node()
-		if cam_n:
-			hood.global_transform = cam_n.get_global_transform_interpolated()
-		else:
-			hood.global_position = xf.origin + xf.basis * Vector3(-0.32, 0.62, 0.08)
-			var ahead := xf.origin - xf.basis.z * 8.0 + Vector3.UP * 0.4
-			if hood.global_position.distance_to(ahead) > 0.01:
-				hood.look_at(ahead, Vector3.UP)
+		# cam_driver sits inside the opaque cabin boxes; sit above the cowl so the road is visible.
+		hood.global_position = xf.origin + xf.basis * Vector3(-0.18, 1.05, 0.55)
+		var ahead := xf.origin - xf.basis.z * 12.0 + Vector3.UP * 0.25
+		if hood.global_position.distance_to(ahead) > 0.01:
+			hood.look_at(ahead, Vector3.UP)
 		hood.fov = 70.0
 		hood.near = 0.05
 
