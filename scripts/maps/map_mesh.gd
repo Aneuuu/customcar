@@ -13,13 +13,14 @@ static func road_along(center: TrackGeometry, half_width: float, y: float = 0.0)
 		if fwd.length() < 1e-5:
 			continue
 		fwd = fwd.normalized()
-		var right := Vector3.UP.cross(fwd).normalized() * half_width
-		var a1 := Vector3(a.x, y, a.z) - right
-		var a2 := Vector3(a.x, y, a.z) + right
-		var b1 := Vector3(b.x, y, b.z) - right
-		var b2 := Vector3(b.x, y, b.z) + right
-		_quad(st, a1, b1, b2, a2, Vector3.UP)
-	st.generate_normals()
+		# UP.cross(fwd) points left of travel (same as TrackGeometry.right). Do not flip it.
+		var left := Vector3.UP.cross(fwd).normalized() * half_width
+		var a_r := Vector3(a.x, y, a.z) - left
+		var a_l := Vector3(a.x, y, a.z) + left
+		var b_r := Vector3(b.x, y, b.z) - left
+		var b_l := Vector3(b.x, y, b.z) + left
+		# Godot front faces are clockwise. Keep custom +Y normals; do not regenerate.
+		_quad(st, a_r, a_l, b_l, b_r, Vector3.UP)
 	return st.commit()
 
 
@@ -81,6 +82,24 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 	st.add_vertex(c)
 	st.set_uv(Vector2(0, 1))
 	st.add_vertex(d)
+
+
+static func ring_strip(center: Vector3, r_in: float, r_out: float, y: float, segs: int, x_neg_mat: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in segs:
+		var a0 := float(i) / float(segs) * TAU
+		var a1 := float(i + 1) / float(segs) * TAU
+		var mid_x := (cos(a0) + cos(a1)) * 0.5
+		var use := (mid_x < 0.0) if x_neg_mat else (mid_x >= 0.0)
+		if not use:
+			continue
+		var i0 := Vector3(center.x + cos(a0) * r_in, y, center.z + sin(a0) * r_in)
+		var i1 := Vector3(center.x + cos(a1) * r_in, y, center.z + sin(a1) * r_in)
+		var o0 := Vector3(center.x + cos(a0) * r_out, y, center.z + sin(a0) * r_out)
+		var o1 := Vector3(center.x + cos(a1) * r_out, y, center.z + sin(a1) * r_out)
+		_quad(st, o0, i0, i1, o1, Vector3.UP)
+	return st.commit()
 
 
 static func make_visual(mesh: Mesh, mat: Material) -> MeshInstance3D:

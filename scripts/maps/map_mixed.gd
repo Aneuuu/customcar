@@ -1,5 +1,9 @@
 extends "res://scripts/maps/map_base.gd"
 
+var zone1_on_gravel: bool = false
+const RING_C := Vector3(0, 0, -520)
+
+
 func _ready() -> void:
 	map_id = "map_mixed"
 	display_name = "混合路面场"
@@ -8,11 +12,19 @@ func _ready() -> void:
 	var dirt_m := MapMesh.solid(Color(0.36, 0.28, 0.18), 0.95)
 	var asp := MapMesh.solid(Color(0.17, 0.17, 0.19), 0.88)
 	var grav := MapMesh.solid(Color(0.45, 0.42, 0.36), 0.92)
-	_static_box(Vector3(120, 0.18, 700), Vector3(10, -0.12, -280), dirt_m, "dirt_base")
-	_static_box(Vector3(10, 0.22, 400), Vector3(-7, -0.08, -200), asp, "asp_strip")
-	_static_box(Vector3(10, 0.22, 400), Vector3(7, -0.08, -200), grav, "grav_strip")
-	# circle ring around (0, -520), r=40, width 12 -> r 34 to 46
-	_build_ring(Vector3(0, 0, -520), 40.0, 6.0, 48)
+	# Four collision slabs, top y = 0, with a hole at the bump strip.
+	_static_box(Vector3(110, 0.2, 740), Vector3(-25, -0.1, -250), dirt_m, "dirt_w")
+	_static_box(Vector3(50, 0.2, 740), Vector3(65, -0.1, -250), dirt_m, "dirt_e")
+	_static_box(Vector3(10, 0.2, 120), Vector3(35, -0.1, 60), dirt_m, "dirt_n")
+	_static_box(Vector3(10, 0.2, 500), Vector3(35, -0.1, -370), dirt_m, "dirt_s")
+	_visual_box(Vector3(10, 0.002, 410), Vector3(-7, 0.016, -195), asp, "asp_strip")
+	_visual_box(Vector3(10, 0.002, 410), Vector3(7, 0.016, -195), grav, "grav_strip")
+	var ring_a := MapMesh.make_visual(MapMesh.ring_strip(RING_C, 34.0, 46.0, 0.016, 64, true), asp)
+	ring_a.name = "ring_asp"
+	add_child(ring_a)
+	var ring_g := MapMesh.make_visual(MapMesh.ring_strip(RING_C, 34.0, 46.0, 0.016, 64, false), grav)
+	ring_g.name = "ring_grav"
+	add_child(ring_g)
 	var bump := MapMesh.grid_plane(30.0, 40.0, -120.0, 0.0, 0.25, func(x, z): return 0.04 * sin(TAU * z / 8.0), 0.0)
 	var bump_body := MapMesh.make_body(bump, dirt_m)
 	bump_body.name = "bumps"
@@ -20,38 +32,33 @@ func _ready() -> void:
 	spawn_xform = Transform3D(Basis.IDENTITY, Vector3(-7, 0.33, 6))
 
 
+func toggle_zone1() -> void:
+	zone1_on_gravel = not zone1_on_gravel
+
+
+func reset_zone1() -> void:
+	zone1_on_gravel = false
+
+
 func zone_spawn(id: int) -> Transform3D:
 	match id:
 		1:
-			return Transform3D(Basis.IDENTITY, Vector3(-7, 0.33, 6))
+			var x := 7.0 if zone1_on_gravel else -7.0
+			return Transform3D(Basis.IDENTITY, Vector3(x, 0.33, 6))
 		2:
-			return Transform3D(Basis.IDENTITY, Vector3(0, 0.33, -468))
+			return Transform3D(Basis.IDENTITY, Vector3(-40, 0.33, -520))
 		3:
-			return Transform3D(Basis.IDENTITY, Vector3(35, 0.33, 6))
+			return Transform3D(Basis.IDENTITY, Vector3(35, 0.33, 90))
 		_:
 			return spawn_xform
 
 
 func get_surface_at(pos: Vector3) -> StringName:
-	# asphalt strip x in [-12,-2], z 0..-400
-	if pos.x >= -12.0 and pos.x <= -2.0 and pos.z <= 8.0 and pos.z >= -400.0:
+	if pos.x >= -12.0 and pos.x <= -2.0 and pos.z <= 10.0 and pos.z >= -400.0:
 		return &"asphalt"
-	if pos.x >= 2.0 and pos.x <= 12.0 and pos.z <= 8.0 and pos.z >= -400.0:
+	if pos.x >= 2.0 and pos.x <= 12.0 and pos.z <= 10.0 and pos.z >= -400.0:
 		return &"gravel"
-	var d := Vector2(pos.x, pos.z + 520.0).length()
+	var d := Vector2(pos.x - RING_C.x, pos.z - RING_C.z).length()
 	if d >= 34.0 and d <= 46.0:
 		return &"asphalt" if pos.x < 0.0 else &"gravel"
 	return &"dirt"
-
-
-func _build_ring(center: Vector3, radius: float, half_w: float, segs: int) -> void:
-	var asp := MapMesh.solid(Color(0.17, 0.17, 0.19), 0.88)
-	var grav := MapMesh.solid(Color(0.45, 0.42, 0.36), 0.92)
-	for i in segs:
-		var a0 := float(i) / float(segs) * TAU
-		var a1 := float(i + 1) / float(segs) * TAU
-		var mid := (a0 + a1) * 0.5
-		var p := Vector3(center.x + cos(mid) * radius, 0.02, center.z + sin(mid) * radius)
-		var chord := (a1 - a0) * radius
-		var body := _static_box(Vector3(half_w * 2.0, 0.16, chord + 0.4), p, asp if p.x < 0.0 else grav, "ring_%d" % i)
-		body.look_at(Vector3(center.x, 0.02, center.z), Vector3.UP)

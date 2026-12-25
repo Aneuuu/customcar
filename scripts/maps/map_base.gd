@@ -39,6 +39,33 @@ func _make_env(energy: Color, sun_energy: float, sun_rot: Vector3, ambient: Colo
 	add_child(sun)
 
 
+func _collision_box(size: Vector3, pos: Vector3, name: String = "col") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = name
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = pos
+	var col := CollisionShape3D.new()
+	var shp := BoxShape3D.new()
+	shp.size = size
+	col.shape = shp
+	body.add_child(col)
+	add_child(body)
+	return body
+
+
+func _visual_box(size: Vector3, pos: Vector3, mat: Material, name: String = "vis") -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.position = pos
+	var box := BoxMesh.new()
+	box.size = size
+	mi.mesh = box
+	mi.material_override = mat
+	add_child(mi)
+	return mi
+
+
 func _static_box(size: Vector3, pos: Vector3, mat: Material, name: String = "box") -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = name

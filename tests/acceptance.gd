@@ -35,6 +35,8 @@ func _run_all() -> void:
 			await call("_a%d" % i)
 	if only.is_empty() or only.has("STEER"):
 		await _steer_keys()
+	if only.is_empty() or only.has("MAP"):
+		await _map_checks()
 
 
 func _ok(id: String, ok: bool, detail: String) -> void:
@@ -708,3 +710,221 @@ func _bump_rms(build: Dictionary, kmh: float) -> float:
 		ground.collision_layer = ground_layer
 	await get_tree().physics_frame
 	return rms
+
+
+func _map_checks() -> void:
+	var layer := 1
+	if ground:
+		layer = ground.collision_layer
+		ground.collision_layer = 0
+	var worst := 0.0
+	var miss := 0
+	var n := 0
+	var spawn_ok := true
+	var spawn_detail := PackedStringArray()
+
+	var corner: Node = preload("res://scenes/maps/map_corner.tscn").instantiate()
+	world.add_child(corner)
+	await get_tree().physics_frame
+	_map_road(corner)
+	var f: Dictionary = _map_flat_corner(corner)
+	worst = maxf(worst, f["worst"])
+	miss += int(f["miss"])
+	n += int(f["n"])
+	var sp: Dictionary = await _map_spawn_one(corner.spawn_xform, &"asphalt")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("corner %s" % sp["d"])
+	corner.queue_free()
+	await get_tree().physics_frame
+
+	var straight: Node = preload("res://scenes/maps/map_straight.tscn").instantiate()
+	world.add_child(straight)
+	await get_tree().physics_frame
+	f = _map_flat_straight()
+	worst = maxf(worst, f["worst"])
+	miss += int(f["miss"])
+	n += int(f["n"])
+	sp = await _map_spawn_one(straight.spawn_xform, &"asphalt")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("straight %s" % sp["d"])
+	straight.queue_free()
+	await get_tree().physics_frame
+
+	var mixed: Node = preload("res://scenes/maps/map_mixed.tscn").instantiate()
+	world.add_child(mixed)
+	await get_tree().physics_frame
+	f = _map_flat_mixed()
+	worst = maxf(worst, f["worst"])
+	miss += int(f["miss"])
+	n += int(f["n"])
+	_ok("MAP-flat", miss == 0 and worst <= 0.005, "n=%d miss=%d worst=%.4f" % [n, miss, worst])
+	_map_ring(mixed)
+	_map_bump(mixed)
+	sp = await _map_spawn_one(mixed.zone_spawn(1), &"asphalt")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("mixed1a %s" % sp["d"])
+	sp = await _map_spawn_one(Transform3D(Basis.IDENTITY, Vector3(7, 0.33, 6)), &"gravel")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("mixed1b %s" % sp["d"])
+	sp = await _map_spawn_one(mixed.zone_spawn(2), &"asphalt")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("mixed2 %s" % sp["d"])
+	sp = await _map_spawn_one(mixed.zone_spawn(3), &"dirt")
+	spawn_ok = spawn_ok and bool(sp["ok"])
+	spawn_detail.append("mixed3 %s" % sp["d"])
+	_ok("MAP-spawn", spawn_ok, " ".join(spawn_detail))
+	mixed.queue_free()
+	if ground:
+		ground.collision_layer = layer
+	await get_tree().physics_frame
+
+
+func _map_road(corner: Node) -> void:
+	var vis: MeshInstance3D = corner.get_node_or_null("asphalt_road")
+	if vis == null or vis.mesh == null:
+		_ok("MAP-road", false, "missing asphalt_road")
+		return
+	var mesh := vis.mesh as ArrayMesh
+	var faces := mesh.get_faces()
+	var wind_ok := true
+	var n_tri := 0
+	var i := 0
+	while i + 2 < faces.size():
+		var a: Vector3 = faces[i]
+		var b: Vector3 = faces[i + 1]
+		var c: Vector3 = faces[i + 2]
+		var cr := (b - a).cross(c - a)
+		if cr.y >= 0.0:
+			wind_ok = false
+		n_tri += 1
+		i += 3
+	var nrm_ok := true
+	var arrays := mesh.surface_get_arrays(0)
+	var nrms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	for n: Vector3 in nrms:
+		if n.y < 0.9:
+			nrm_ok = false
+			break
+	_ok("MAP-road", wind_ok and nrm_ok and n_tri > 100, "tris=%d wind=%s nrm=%s" % [n_tri, wind_ok, nrm_ok])
+
+
+func _ray_y(from: Vector3) -> float:
+	var space := world.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -8, 0))
+	q.collision_mask = 1
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return 1.0e9
+	var p: Vector3 = hit["position"]
+	return p.y
+
+
+func _map_flat_straight() -> Dictionary:
+	var worst := 0.0
+	var miss := 0
+	var n := 0
+	var z := 40.0
+	while z >= -3500.0:
+		for x: float in [-6.0, 0.0, 6.0]:
+			var y := _ray_y(Vector3(x, 2.0, z))
+			if y > 100.0:
+				miss += 1
+			else:
+				worst = maxf(worst, absf(y))
+			n += 1
+		z -= 40.0
+	return {"worst": worst, "miss": miss, "n": n}
+
+
+func _map_flat_corner(corner: Node) -> Dictionary:
+	var worst := 0.0
+	var miss := 0
+	var n := 0
+	var g: TrackGeometry = corner.center
+	var s := 0.0
+	while s < g.length:
+		var smp: Dictionary = TrackGeometry.sample_at(g, s)
+		var pos: Vector3 = smp["pos"]
+		var rt: Vector3 = smp["right"]
+		for k: float in [-4.0, 0.0, 4.0]:
+			var p: Vector3 = pos + rt * k
+			var y := _ray_y(Vector3(p.x, 2.0, p.z))
+			if y > 100.0:
+				miss += 1
+			else:
+				worst = maxf(worst, absf(y))
+			n += 1
+		s += 25.0
+	return {"worst": worst, "miss": miss, "n": n}
+
+
+func _map_flat_mixed() -> Dictionary:
+	var worst := 0.0
+	var miss := 0
+	var n := 0
+	var mz := 10.0
+	while mz >= -400.0:
+		for x: float in [-7.0, 7.0]:
+			var y := _ray_y(Vector3(x, 2.0, mz))
+			if y > 100.0:
+				miss += 1
+			else:
+				worst = maxf(worst, absf(y))
+			n += 1
+		mz -= 25.0
+	return {"worst": worst, "miss": miss, "n": n}
+
+
+func _map_ring(mixed: Node) -> void:
+	var miss := 0
+	var bad_surf := 0
+	for r: float in [35.0, 40.0, 45.0]:
+		var deg := 0.0
+		while deg < 360.0:
+			var rad := deg_to_rad(deg)
+			var x: float = cos(rad) * r
+			var z: float = -520.0 + sin(rad) * r
+			var y := _ray_y(Vector3(x, 2.0, z))
+			if y > 100.0 or absf(y) > 0.02:
+				miss += 1
+			var surf: StringName = mixed.get_surface_at(Vector3(x, 0.0, z))
+			var want: StringName = &"asphalt" if x < 0.0 else &"gravel"
+			if surf != want:
+				bad_surf += 1
+			deg += 15.0
+	_ok("MAP-ring", miss == 0 and bad_surf == 0, "miss=%d bad_surf=%d" % [miss, bad_surf])
+
+
+func _map_bump(_mixed: Node) -> void:
+	var lo := 1.0e9
+	var hi := -1.0e9
+	var z := -2.0
+	while z > -118.0:
+		var y := _ray_y(Vector3(35.0, 2.0, z))
+		if y < 100.0:
+			lo = minf(lo, y)
+			hi = maxf(hi, y)
+		z -= 0.5
+	_ok("MAP-bump", lo <= -0.035 and hi >= 0.035, "lo=%.4f hi=%.4f" % [lo, hi])
+
+
+func _map_spawn_one(xf: Transform3D, want: StringName) -> Dictionary:
+	var spec := VehicleSpec.from_build(PartDatabase, PartDatabase.stock_build("pf_rwd_coupe"))
+	var veh := VehicleController.new()
+	veh.configure(spec)
+	veh.assists = true
+	world.add_child(veh)
+	xf.origin.y = spec.wheel_radius + 0.03
+	veh.reset_at(xf)
+	await _wait(2.0)
+	var spd := veh.linear_velocity.length()
+	var wheels := 0
+	for i in 4:
+		if veh.surface_at[i] == want:
+			wheels += 1
+	var one := spd < 0.05 and wheels == 4
+	var d := "%s w=%d v=%.3f" % [want, wheels, spd]
+	veh.queue_free()
+	await get_tree().physics_frame
+	return {"ok": one, "d": d}
+

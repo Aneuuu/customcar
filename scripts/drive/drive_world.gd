@@ -99,6 +99,10 @@ func _process(dt: float) -> void:
 		_swap()
 	if map_id == "map_mixed":
 		if Input.is_action_just_pressed("zone_1"):
+			if mixed_zone == 1 and map_node.has_method("toggle_zone1"):
+				map_node.toggle_zone1()
+			elif map_node.has_method("reset_zone1"):
+				map_node.reset_zone1()
 			mixed_zone = 1
 			_reset_car()
 		elif Input.is_action_just_pressed("zone_2"):

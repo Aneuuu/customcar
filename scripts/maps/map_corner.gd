@@ -2,6 +2,7 @@ extends "res://scripts/maps/map_base.gd"
 
 var center: TrackGeometry
 var half_w: float = 6.0
+var road_vis: MeshInstance3D
 
 
 func _ready() -> void:
@@ -12,12 +13,11 @@ func _ready() -> void:
 	center = TrackGeometry.corner_centerline(1.5)
 	var grass := MapMesh.solid(Color(0.28, 0.42, 0.22), 0.95)
 	var asphalt := MapMesh.solid(Color(0.16, 0.16, 0.18), 0.88)
-	# One flat collider; the ribbon is visual only so rays do not fight two heights.
 	_static_box(Vector3(900, 0.2, 1100), Vector3(110, -0.1, -80), grass, "grass")
-	var road := MapMesh.road_along(center, half_w, 0.02)
-	var vis := MapMesh.make_visual(road, asphalt)
-	vis.name = "asphalt_road"
-	add_child(vis)
+	var road := MapMesh.road_along(center, half_w, 0.015)
+	road_vis = MapMesh.make_visual(road, asphalt)
+	road_vis.name = "asphalt_road"
+	add_child(road_vis)
 	var s0: Dictionary = TrackGeometry.sample_at(center, 8.0)
 	var p: Vector3 = s0["pos"]
 	p.y = 0.33
