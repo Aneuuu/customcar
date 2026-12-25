@@ -407,13 +407,20 @@ func _a20() -> void:
 		if args[i] == "--denylist" and i + 1 < args.size():
 			denylist = args[i + 1]
 	if denylist.is_empty():
+		denylist = OS.get_environment("CUSTOMCAR_DENYLIST")
+	if denylist.is_empty():
+		# Skip is not a pass. S8 must run with an external list or leave A20 unverified.
 		log_lines.append("SKIP A20  no --denylist, not verified")
 		print("SKIP A20  no --denylist, not verified")
 		return
-	var out := []
+	var out: Array = []
 	var script := ProjectSettings.globalize_path("res://art_src/blender/scripts/scan_glb.py")
-	var code := OS.execute("python3", [script, "--denylist", denylist], out, true)
-	_ok("A20", code == 0, str(out[0]).strip_edges().right(200) if out.size() > 0 else "scan did not run")
+	var code := OS.execute("python3", [script, "--denylist", denylist, "--base", "main"], out, true)
+	var text := "\n".join(out) if out.size() > 0 else "scan did not run"
+	if code == 2:
+		_ok("A20", false, "scanner error  " + text.strip_edges().right(180))
+		return
+	_ok("A20", code == 0, text.strip_edges().right(180))
 
 
 const A18_MOUNT_NAMES: PackedStringArray = [
