@@ -15,7 +15,10 @@ func _ready() -> void:
 	InputSetup.ensure()
 	_build_world()
 	_build_ui()
+	selected_slot = BuildState.garage_slot if BuildState.garage_slot != "" else "platform"
 	_refresh_car()
+	if ui and ui.has_method("refresh"):
+		ui.refresh()
 	if not PartDatabase.valid:
 		_show_data_error()
 
@@ -34,8 +37,13 @@ func _build_world() -> void:
 	sun.light_energy = 1.3
 	# Closed garage mesh + Compatibility/llvmpipe shadows paint the interior black.
 	sun.shadow_enabled = false
-	sun.rotation_degrees = Vector3(-42, 30, 0)
+	sun.rotation_degrees = Vector3(-28, 75, 0)
 	world.add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.light_energy = 0.55
+	fill.shadow_enabled = false
+	fill.rotation_degrees = Vector3(-18, -80, 0)
+	world.add_child(fill)
 	if ResourceLoader.exists("res://assets/models/props/garage_room.glb"):
 		var room: Node3D = (load("res://assets/models/props/garage_room.glb") as PackedScene).instantiate()
 		world.add_child(room)
@@ -52,10 +60,14 @@ func _build_world() -> void:
 	orbit.add_child(cam)
 	orbit.target = assembly
 	world.add_child(orbit)
-	orbit.distance = BuildState.garage_distance
-	orbit.yaw = deg_to_rad(BuildState.garage_yaw)
-	orbit.pitch = deg_to_rad(BuildState.garage_pitch)
-	orbit.jump()
+	orbit.restore_from({
+		"yaw_deg": BuildState.garage_yaw,
+		"pitch_deg": BuildState.garage_pitch,
+		"distance": BuildState.garage_distance,
+		"target_x": BuildState.garage_target_x,
+		"target_y": BuildState.garage_target_y,
+		"target_z": BuildState.garage_target_z,
+	})
 	_apply_slot_xray()
 	for other in world.find_children("*", "Camera3D", true, false):
 		if other != cam:
@@ -137,9 +149,7 @@ func _refresh_car(animate_slot: String = "") -> void:
 	var spec := BuildState.current_spec()
 	assembly.setup(spec, animate_slot)
 	_apply_slot_xray()
-	BuildState.garage_yaw = rad_to_deg(orbit.yaw)
-	BuildState.garage_pitch = rad_to_deg(orbit.pitch)
-	BuildState.garage_distance = orbit.distance
+	_store_orbit()
 	BuildState.save()
 
 
@@ -170,8 +180,27 @@ func _apply_slot_xray() -> void:
 		assembly.apply_xray(BuildState.garage_xray)
 
 
+func _store_orbit() -> void:
+	if orbit == null:
+		return
+	var snap: Dictionary = orbit.snapshot()
+	BuildState.garage_yaw = float(snap.get("yaw_deg", 35.0))
+	BuildState.garage_pitch = float(snap.get("pitch_deg", 18.0))
+	BuildState.garage_distance = float(snap.get("distance", 6.0))
+	BuildState.garage_target_x = float(snap.get("target_x", 0.0))
+	BuildState.garage_target_y = float(snap.get("target_y", 0.45))
+	BuildState.garage_target_z = float(snap.get("target_z", 0.0))
+	BuildState.garage_slot = selected_slot
+
+
 func go_maps() -> void:
 	if not PartDatabase.valid:
 		return
+	_store_orbit()
 	BuildState.save()
 	request_maps.emit()
+
+
+func _exit_tree() -> void:
+	_store_orbit()
+	BuildState.save()

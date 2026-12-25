@@ -3,7 +3,7 @@ extends Node3D
 
 @export var target: Node3D
 @export var min_distance: float = 2.0
-@export var max_distance: float = 9.0
+@export var max_distance: float = 7.2
 @export var min_pitch_deg: float = -5.0
 @export var max_pitch_deg: float = 80.0
 @export var deg_per_pixel: float = 0.3
@@ -42,11 +42,38 @@ func jump() -> void:
 	_apply(1.0)
 
 
+func snapshot() -> Dictionary:
+	return {
+		"yaw_deg": rad_to_deg(_yaw),
+		"pitch_deg": rad_to_deg(_pitch),
+		"distance": _dist,
+		"target_x": target_offset.x,
+		"target_y": target_offset.y,
+		"target_z": target_offset.z,
+	}
+
+
+func restore_from(cam: Dictionary) -> void:
+	yaw = deg_to_rad(float(cam.get("yaw_deg", 35.0)))
+	pitch = deg_to_rad(float(cam.get("pitch_deg", 18.0)))
+	distance = float(cam.get("distance", 6.0))
+	target_offset = Vector3(
+		float(cam.get("target_x", 0.0)),
+		float(cam.get("target_y", 0.5)),
+		float(cam.get("target_z", 0.0))
+	)
+	jump()
+
+
 func go_to_slot(cam: Dictionary) -> void:
 	yaw = deg_to_rad(float(cam.get("yaw_deg", 35.0)))
 	pitch = deg_to_rad(float(cam.get("pitch_deg", 18.0)))
 	distance = float(cam.get("distance", 6.0))
-	target_offset = Vector3(0.0, float(cam.get("target_y", 0.5)), float(cam.get("target_z", 0.0)))
+	target_offset = Vector3(
+		float(cam.get("target_x", 0.0)),
+		float(cam.get("target_y", 0.5)),
+		float(cam.get("target_z", 0.0))
+	)
 	_slot_tween = true
 
 

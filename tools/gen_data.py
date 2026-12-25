@@ -131,7 +131,7 @@ def main() -> None:
                     "name": "轮胎",
                     "mount": "mount_hub_fl",
                     "enabled": True,
-                    "camera": {"yaw_deg": 80, "pitch_deg": 8, "distance": 3.2, "target_y": 0.15, "target_z": -1.2},
+                    "camera": {"yaw_deg": -80, "pitch_deg": 16, "distance": 2.2, "target_x": -0.85, "target_y": 0.12, "target_z": -1.25},
                 },
                 {
                     "id": "suspension",
@@ -139,7 +139,7 @@ def main() -> None:
                     "name": "悬挂",
                     "mount": "mount_strut_fl",
                     "enabled": True,
-                    "camera": {"yaw_deg": 70, "pitch_deg": 5, "distance": 2.8, "target_y": 0.35, "target_z": -1.15},
+                    "camera": {"yaw_deg": -55, "pitch_deg": 18, "distance": 2.45, "target_x": -0.85, "target_y": 0.22, "target_z": -1.2},
                 },
                 {
                     "id": "body",

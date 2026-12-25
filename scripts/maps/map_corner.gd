@@ -14,7 +14,9 @@ func _ready() -> void:
 	var grass := MapMesh.solid(Color(0.18, 0.28, 0.16), 0.95)
 	var asphalt := MapMesh.solid(Color(0.16, 0.16, 0.18), 0.88)
 	var white := MapMesh.solid(Color(0.90, 0.90, 0.88), 0.5)
-	_static_box(Vector3(900, 0.2, 1100), Vector3(110, -0.1, -80), grass, "grass")
+	_infinite_ground("grass_col")
+	_collision_box(Vector3(8000, 0.2, 8000), Vector3(110, -0.1, -80), "grass_pad")
+	_visual_box(Vector3(4000, 0.002, 4000), Vector3(110, 0.001, -80), grass, "grass")
 	var road := MapMesh.road_along(center, half_w, 0.015)
 	road_vis = MapMesh.make_visual(road, asphalt)
 	road_vis.name = "asphalt_road"

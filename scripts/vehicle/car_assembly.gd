@@ -63,7 +63,10 @@ func setup(p_spec: VehicleSpec, animate_slot: String = "") -> void:
 		if st and strut_vis:
 			st.add_child(strut_vis)
 			_struts.append(strut_vis)
-			_coils.append(_find_named(strut_vis, "coil"))
+			var coil_n := _find_named(strut_vis, "coil")
+			if coil_n:
+				coil_n.position.x = -0.16 if spec.is_left(i) else 0.16
+			_coils.append(coil_n)
 		else:
 			_struts.append(null)
 			_coils.append(null)

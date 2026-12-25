@@ -16,6 +16,9 @@ var garage_slot: String = "platform"
 var garage_yaw: float = 35.0
 var garage_pitch: float = 18.0
 var garage_distance: float = 6.0
+var garage_target_x: float = 0.0
+var garage_target_y: float = 0.45
+var garage_target_z: float = 0.0
 var save_path: String = SAVE_PATH
 
 
@@ -146,6 +149,9 @@ func save() -> void:
 		"garage_yaw": garage_yaw,
 		"garage_pitch": garage_pitch,
 		"garage_distance": garage_distance,
+		"garage_target_x": garage_target_x,
+		"garage_target_y": garage_target_y,
+		"garage_target_z": garage_target_z,
 	}
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
@@ -172,6 +178,9 @@ func load_save() -> void:
 	garage_yaw = float(doc.get("garage_yaw", 35.0))
 	garage_pitch = float(doc.get("garage_pitch", 18.0))
 	garage_distance = float(doc.get("garage_distance", 6.0))
+	garage_target_x = float(doc.get("garage_target_x", 0.0))
+	garage_target_y = float(doc.get("garage_target_y", 0.45))
+	garage_target_z = float(doc.get("garage_target_z", 0.0))
 	if PartDatabase.validate_build(current).size() > 0 or PartDatabase.validate_build(compare).size() > 0:
 		_backup_and_reset()
 		return

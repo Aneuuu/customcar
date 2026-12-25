@@ -9,12 +9,13 @@ func _ready() -> void:
 	var dirt := MapMesh.solid(Color(0.28, 0.22, 0.16), 0.95)
 	var white := _emit_mat(Color(0.95, 0.95, 0.92), 0.35)
 	var yellow := MapMesh.solid(Color(0.90, 0.78, 0.18), 0.5)
-	_collision_box(Vector3(100, 0.2, 3640), Vector3(0, -0.1, -1740), "ground")
+	_infinite_ground("ground")
+	_collision_box(Vector3(12000, 0.2, 12000), Vector3(0, -0.1, 0), "ground_pad")
 	_visual_box(Vector3(16, 0.002, 3540), Vector3(0, 0.001, -1730), asphalt, "runway")
-	_visual_box(Vector3(32, 0.002, 3540), Vector3(-24, 0.001, -1730), dirt, "dirt_l")
-	_visual_box(Vector3(32, 0.002, 3540), Vector3(24, 0.001, -1730), dirt, "dirt_r")
-	_visual_box(Vector3(80, 0.002, 40), Vector3(0, 0.001, 60), dirt, "dirt_n")
-	_visual_box(Vector3(80, 0.002, 60), Vector3(0, 0.001, -3530), dirt, "dirt_s")
+	_visual_box(Vector3(2984, 0.002, 8000), Vector3(-1500, 0.001, 0), dirt, "dirt_l")
+	_visual_box(Vector3(2984, 0.002, 8000), Vector3(1500, 0.001, 0), dirt, "dirt_r")
+	_visual_box(Vector3(16, 0.002, 2230), Vector3(0, 0.001, 1155), dirt, "dirt_n")
+	_visual_box(Vector3(16, 0.002, 2500), Vector3(0, 0.001, -4750), dirt, "dirt_s")
 	_collision_box(Vector3(18, 2.2, 0.6), Vector3(0, 1.0, -3500), "end_wall")
 	for i in range(7):
 		var x := -7.2 + float(i) * 2.4

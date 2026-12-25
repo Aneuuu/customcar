@@ -117,6 +117,20 @@ func _emit_mat(color: Color, energy: float = 2.0) -> StandardMaterial3D:
 	return m
 
 
+func _infinite_ground(name: String = "ground") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = name
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var col := CollisionShape3D.new()
+	var shp := WorldBoundaryShape3D.new()
+	shp.plane = Plane(Vector3.UP, 0.0)
+	col.shape = shp
+	body.add_child(col)
+	add_child(body)
+	return body
+
+
 func _collision_box(size: Vector3, pos: Vector3, name: String = "col") -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = name

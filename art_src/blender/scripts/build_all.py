@@ -241,17 +241,25 @@ def apply_tf(obj):
 
 
 def groove_tire(mesh, width, pattern):
-    # extra rings as visual tread via vertex offset
     bm = bmesh.new()
     bm.from_mesh(mesh)
     n_grooves = {"allseason": 5, "summer": 3, "semislick": 1}.get(pattern, 3)
+    depth = {"allseason": 0.018, "summer": 0.011, "semislick": 0.003}.get(pattern, 0.01)
+    n_circ = {"allseason": 12, "summer": 8, "semislick": 0}.get(pattern, 8)
     for v in bm.verts:
-        # torus after rotate: x is axial (width)
-        if abs(v.co.x) < width * 0.42:
+        radial = Vector((0.0, v.co.y, v.co.z))
+        if radial.length < 1e-6:
+            continue
+        nrm = radial.normalized()
+        if abs(v.co.x) < width * 0.44:
             k = math.sin(v.co.x / max(width, 0.01) * n_grooves * math.pi * 2)
-            radial = Vector((0.0, v.co.y, v.co.z))
-            if radial.length > 1e-6:
-                v.co += radial.normalized() * (-0.004 * (1.0 if k > 0 else 0.0))
+            if k > 0.15:
+                v.co += nrm * (-depth)
+        if n_circ > 0:
+            ang = math.atan2(v.co.z, v.co.y)
+            ck = math.sin(ang * n_circ)
+            if ck > 0.55 and abs(v.co.x) < width * 0.48:
+                v.co += nrm * (-depth * 0.7)
     bm.to_mesh(mesh)
     bm.free()
     mesh.update()
@@ -513,7 +521,7 @@ def tire_from(tid, width_mm, pattern, mats):
     major = r - minor
     root = bpy.data.objects.new(tid, None)
     bpy.context.collection.objects.link(root)
-    mesh = torus_mesh("tire", major, minor, 36, 14)
+    mesh = torus_mesh("tire", major, minor, 48, 20)
     groove_tire(mesh, width, pattern)
     t = new_obj("vis_tire", mesh, (0, 0, 0), parent=root)
     assign(t, mats["rubber"])
@@ -539,8 +547,12 @@ def susp_from(sid, coil_col, mats):
     bpy.context.collection.objects.link(root)
     tube = new_obj("vis_tube", cyl_mesh("tube", 0.028, 0.32, 12, "Z"), (0, 0, -0.16), parent=root)
     assign(tube, mats["metal"])
-    coil = new_obj("coil", cyl_mesh("coil", 0.045, 0.18, 10, "Z"), (0, 0, -0.12), parent=root)
-    cm = mat(f"mat_coil_{sid}", tuple(coil_col), 0.4, 0.2)
+    coil = new_obj("coil", cyl_mesh("coil", 0.07, 0.20, 12, "Z"), (0.0, 0.0, -0.12), parent=root)
+    cm = mat(f"mat_coil_{sid}", tuple(coil_col), 0.35, 0.05)
+    bsdf = cm.node_tree.nodes.get("Principled BSDF")
+    if bsdf and "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Emission Color"].default_value = (*tuple(coil_col), 1.0)
+        bsdf.inputs["Emission Strength"].default_value = 0.55
     assign(coil, cm)
     fork = new_obj("vis_fork", box_mesh("fk", 0.12, 0.04, 0.04), (0, 0, -0.32), parent=root)
     assign(fork, mats["metal"])
