@@ -221,27 +221,34 @@ def shell_from(pid, spec, mats, color):
     root = bpy.data.objects.new(pid, None)
     bpy.context.collection.objects.link(root)
     # original boxy cabin: no brand grille, rectangular lamps
-    body = new_obj("vis_shell_body", box_mesh("body", W * 0.98, L * 0.96, H * 0.42), (0, 0.02, H * 0.22), parent=root)
+    # Origin is hub height, so the roof sits at overall height minus the wheel radius.
+    roof = H - 0.32
+    belt = H * 0.43
+    cab_l = L * 0.42
+    cab_y = -0.08
+    glass_h = (roof - belt) * 0.74
+    glass_z = belt + (roof - belt) * 0.5
+    body = new_obj("vis_shell_body", box_mesh("body", W * 0.995, L * 0.985, H * 0.42), (0, 0, H * 0.22), parent=root)
     assign(body, mats["body"])
-    cabin = new_obj("vis_shell_cabin", box_mesh("cabin", W * 0.82, L * 0.42, H * 0.34), (0, -0.08, H * 0.48), parent=root)
+    cabin = new_obj("vis_shell_cabin", box_mesh("cabin", W * 0.82, cab_l, roof - H * 0.31), (0, cab_y, (roof + H * 0.31) / 2), parent=root)
     assign(cabin, mats["body"])
-    glass_f = new_obj("vis_glass_front", box_mesh("gf", W * 0.72, 0.06, H * 0.22), (0, L * 0.12, H * 0.5), parent=root)
+    glass_f = new_obj("vis_glass_front", box_mesh("gf", W * 0.72, 0.03, glass_h), (0, cab_y + cab_l / 2 + 0.01, glass_z), parent=root)
     assign(glass_f, mats["glass"])
-    glass_r = new_obj("vis_glass_rear", box_mesh("gr", W * 0.7, 0.05, H * 0.2), (0, -L * 0.22, H * 0.48), parent=root)
+    glass_r = new_obj("vis_glass_rear", box_mesh("gr", W * 0.7, 0.03, glass_h), (0, cab_y - cab_l / 2 - 0.01, glass_z), parent=root)
     assign(glass_r, mats["glass"])
     for sx, name in ((-1, "l"), (1, "r")):
-        g = new_obj(f"vis_glass_side_{name}", box_mesh("gs", 0.04, L * 0.28, H * 0.18), (sx * W * 0.4, -0.05, H * 0.48), parent=root)
+        g = new_obj(f"vis_glass_side_{name}", box_mesh("gs", 0.03, L * 0.36, glass_h), (sx * (W * 0.41 + 0.01), cab_y, glass_z), parent=root)
         assign(g, mats["glass"])
     # generic rectangular lamps
     for sx in (-1, 1):
-        lamp = new_obj(f"vis_lamp_f_{sx}", box_mesh("lf", 0.22, 0.06, 0.08), (sx * W * 0.32, L * 0.47, H * 0.18), parent=root)
+        lamp = new_obj(f"vis_lamp_f_{sx}", box_mesh("lf", 0.22, 0.06, 0.08), (sx * W * 0.32, L / 2 - 0.03, H * 0.24), parent=root)
         assign(lamp, mats["lamp"])
-        rlamp = new_obj(f"vis_lamp_r_{sx}", box_mesh("lr", 0.2, 0.05, 0.08), (sx * W * 0.32, -L * 0.47, H * 0.2), parent=root)
+        rlamp = new_obj(f"vis_lamp_r_{sx}", box_mesh("lr", 0.2, 0.06, 0.08), (sx * W * 0.32, -L / 2 + 0.03, H * 0.26), parent=root)
         assign(rlamp, mats["rear"])
     # bumper slabs
-    fb = new_obj("vis_shell_bumper_f", box_mesh("bf", W * 0.9, 0.12, 0.16), (0, L * 0.46, 0.08), parent=root)
+    fb = new_obj("vis_shell_bumper_f", box_mesh("bf", W * 0.9, 0.12, 0.16), (0, L / 2 - 0.06, 0.08), parent=root)
     assign(fb, mats["body"])
-    rb = new_obj("vis_shell_bumper_r", box_mesh("br", W * 0.9, 0.12, 0.16), (0, -L * 0.46, 0.08), parent=root)
+    rb = new_obj("vis_shell_bumper_r", box_mesh("br", W * 0.9, 0.12, 0.16), (0, -L / 2 + 0.06, 0.08), parent=root)
     assign(rb, mats["body"])
     return root
 
@@ -421,7 +428,7 @@ def build_item(item, platforms, mats):
     elif kind == "barrier":
         root = bpy.data.objects.new(iid, None)
         bpy.context.collection.objects.link(root)
-        b = new_obj("vis_barrier-convcolonly", box_mesh("b", 2.4, 0.35, 0.85), (0, 0, 0.42), parent=root)
+        b = new_obj("vis_barrier-convcol", box_mesh("b", 2.4, 0.35, 0.85), (0, 0, 0.42), parent=root)
         assign(b, mats["barrier"])
     elif kind == "board":
         root = bpy.data.objects.new(iid, None)

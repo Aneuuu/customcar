@@ -24,26 +24,17 @@ func _ready() -> void:
 
 
 func _run_all() -> void:
-	await _a1()
-	_a2()
-	await _a3()
-	await _a4()
-	await _a5()
-	await _a6()
-	await _a7()
-	_a8()
-	await _a9()
-	await _a10()
-	await _a11()
-	await _a12()
-	await _a13()
-	await _a14()
-	_a15()
-	await _a16()
-	await _a17()
-	_a18()
-	_a19()
-	_a20()
+	# `-- --only A16,A18` runs a subset; default is everything.
+	var only := PackedStringArray()
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--only")
+	if at >= 0 and at + 1 < args.size():
+		only = args[at + 1].to_upper().split(",")
+	for i in range(1, 21):
+		if only.is_empty() or only.has("A%d" % i):
+			await call("_a%d" % i)
+	if only.is_empty() or only.has("STEER"):
+		await _steer_keys()
 
 
 func _ok(id: String, ok: bool, detail: String) -> void:
@@ -288,8 +279,70 @@ func _a18() -> void:
 			miss.append(p)
 	_ok("A18-count", n == 26, "n=%d miss=%s" % [n, ",".join(miss)])
 	_ok("A18-nowheel", wheels == 0, "VehicleWheel3D=%d" % wheels)
-	var hub_ok := _mount_err("res://assets/models/platform/pf_rwd_coupe.glb", "pf_rwd_coupe")
-	_ok("A18-mounts", hub_ok, "mount check")
+	for pid in ["pf_fwd_hatch", "pf_rwd_coupe", "pf_awd_hatch"]:
+		_a18_platform(pid)
+	var over := []
+	for p in paths:
+		var cap := 3000
+		if "/shell/" in p:
+			cap = 8000
+		elif "/engine/" in p:
+			cap = 5000
+		elif "/tires/" in p:
+			cap = 2500
+		var tris := _tri_count(p)
+		if tris <= 0 or tris > cap:
+			over.append("%s=%d" % [p.get_file(), tris])
+	_ok("A18-tris", over.is_empty(), "over=%s" % ",".join(over))
+
+
+func _a18_platform(pid: String) -> void:
+	var spec := VehicleSpec.from_build(PartDatabase, PartDatabase.stock_build(pid))
+	_ok("A18-mounts-%s" % pid, _mount_err(spec.platform_model, pid), "hub XZ <= 5 mm")
+	var shell: Node3D = (load(spec.shell_model) as PackedScene).instantiate()
+	world.add_child(shell)
+	var box := AABB()
+	var first := true
+	for m in shell.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var bb := mi.global_transform * mi.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	shell.queue_free()
+	# Shell origin is hub height, so overall height adds the wheel radius.
+	var w := box.size.x / spec.width_m - 1.0
+	var h := (box.end.y + spec.wheel_radius) / spec.height_m - 1.0
+	var l := box.size.z / spec.length_m - 1.0
+	var ok := maxf(absf(w), maxf(absf(h), absf(l))) <= 0.02
+	_ok("A18-size-%s" % pid, ok, "W=%+.1f%% H=%+.1f%% L=%+.1f%%" % [w * 100.0, h * 100.0, l * 100.0])
+
+
+func _tri_count(path: String) -> int:
+	var inst: Node = (load(path) as PackedScene).instantiate()
+	var total := 0
+	var nodes := inst.find_children("*", "MeshInstance3D", true, false)
+	for m in nodes:
+		total += (m as MeshInstance3D).mesh.get_faces().size() / 3
+	inst.free()
+	return total
+
+
+## Real input actions: right key must move the car to its right (+X when facing -Z).
+func _steer_keys() -> void:
+	for action in ["steer_right", "steer_left"]:
+		var veh := _spawn(PartDatabase.stock_build("pf_rwd_coupe"), &"asphalt")
+		veh.test_mode = false
+		var x0 := veh.global_position.x
+		Input.action_press("throttle", 0.5)
+		await _wait(2.0)
+		Input.action_press(action)
+		await _wait(1.5)
+		var dx := veh.global_position.x - x0
+		Input.action_release(action)
+		Input.action_release("throttle")
+		_ok("STEER-%s" % action, dx > 0.5 if action == "steer_right" else dx < -0.5, "dx=%.2f" % dx)
+		veh.queue_free()
+		await get_tree().physics_frame
 
 
 func _a19() -> void:
@@ -315,10 +368,13 @@ func _a20() -> void:
 		if args[i] == "--denylist" and i + 1 < args.size():
 			denylist = args[i + 1]
 	if denylist.is_empty():
-		_ok("A20", true, "skipped (no --denylist)")
+		log_lines.append("SKIP A20  no --denylist, not verified")
+		print("SKIP A20  no --denylist, not verified")
 		return
-	# scan performed externally; here just confirm flag
-	_ok("A20", FileAccess.file_exists(denylist), "denylist=%s" % denylist)
+	var out := []
+	var script := ProjectSettings.globalize_path("res://art_src/blender/scripts/scan_glb.py")
+	var code := OS.execute("python3", [script, "--denylist", denylist], out, true)
+	_ok("A20", code == 0, str(out[0]).strip_edges().right(200) if out.size() > 0 else "scan did not run")
 
 
 func _mount_err(path: String, pid: String) -> bool:
