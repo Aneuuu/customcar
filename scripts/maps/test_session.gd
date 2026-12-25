@@ -33,6 +33,9 @@ var lap_state: int = 0
 var checkpoints: Array[bool] = [false, false, false]
 var lap_t0: float = 0.0
 var last_lap: float = -1.0
+var best_lap: float:
+	get:
+		return last_lap
 var off_asphalt_timer: float = 0.0
 var flip_timer: float = 0.0
 var sim_time: float = 0.0
