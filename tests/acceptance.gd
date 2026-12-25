@@ -405,7 +405,7 @@ func _hold_straight(veh: VehicleController, throttle: float, brake: float) -> vo
 	var fwd := -veh.global_transform.basis.z
 	var err := fwd.x
 	var cap := clampf(0.07 + 0.004 * veh.linear_velocity.length(), 0.07, 0.20)
-	var steer := clampf(-err * 2.2 - veh.angular_velocity.y * 0.7, -cap, cap)
+	var steer := clampf(-err * 2.2 + veh.angular_velocity.y * 0.7, -cap, cap)
 	veh.set_test_input(throttle, brake, steer)
 
 

@@ -41,7 +41,7 @@ func _probe_car(world: Node3D, pid: String) -> void:
 	var mph60 := 60.0 * 1609.344 / 3600.0
 	while t < 15.0:
 		var fwd := -veh.global_transform.basis.z
-		var steer := clampf(-fwd.x * 2.4 - veh.angular_velocity.y * 0.65, -0.22, 0.22)
+		var steer := clampf(-fwd.x * 2.4 + veh.angular_velocity.y * 0.65, -0.22, 0.22)
 		veh.set_test_input(1.0, 0.0, steer)
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()

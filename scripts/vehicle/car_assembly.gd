@@ -97,7 +97,7 @@ func sync_from_vehicle(veh: VehicleController, dt: float) -> void:
 			var hub := _wheels[i]
 			hub.position.y = veh.wheel_visual_y[i]
 			if spec.is_front(i):
-				hub.rotation.y = veh.steer_angle[i]
+				hub.rotation.y = -veh.steer_angle[i]
 			_spin[i] = fmod(_spin[i] + veh.omega[i] * dt, TAU)
 			if i < _tires.size() and _tires[i]:
 				_tires[i].rotation.x = _spin[i]

@@ -263,8 +263,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var nrm: Vector3 = normals[i]
 		var contact: Vector3 = contacts[i]
 		var vel_pt := state.linear_velocity + state.angular_velocity.cross(contact - com_world)
-		var wf := fwd.rotated(up, steer_angle[i])
-		var wr := right.rotated(up, steer_angle[i])
+		# steer > 0 is a right turn; rotation about +Y is left-positive.
+		var wf := fwd.rotated(up, -steer_angle[i])
+		var wr := right.rotated(up, -steer_angle[i])
 		wf = (wf - nrm * wf.dot(nrm))
 		wr = (wr - nrm * wr.dot(nrm))
 		if wf.length() < 1e-4 or wr.length() < 1e-4:

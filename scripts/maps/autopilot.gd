@@ -75,7 +75,8 @@ func drive(veh: VehicleController, spec: VehicleSpec) -> void:
 	last_heading = heading
 	var steer_ff := clampf(atan(spec.wheelbase_m * kappa) / maxf(spec.steer_max, 0.25), -1.0, 1.0)
 	var steer_cte := atan(2.0 * cte / maxf(spd, 5.0))
-	var steer := clampf(steer_ff + 0.95 * heading + steer_cte, -1.0, 1.0)
+	# Terms are left-positive (cte > 0 means left of centre); vehicle steer is right-positive.
+	var steer := clampf(-(steer_ff + 0.95 * heading - steer_cte), -1.0, 1.0)
 	var v_max := _speed_cap(s, spec)
 	if absf(cte) > 3.0:
 		v_max *= 0.90
